@@ -1,0 +1,313 @@
+% =================================================================
+% Réplica y análisis (cuerpo del informe). Números: ../presentacion/resultados.tex (src/figuras.py)
+% y ../presentacion/analisis.tex (src/figuras_analisis.py).
+% =================================================================
+\section{Réplica de la metodología}
+\subsection{Diseño: la misma metodología a dos escalas de cómputo}
+Repliqué el \textbf{experimento de CIFAR-10 del Apéndice~B} con el mismo conjunto de datos, que es público
+(\citealp{cifar}; \url{https://www.cs.toronto.edu/~kriz/cifar-10.html}, archivo \texttt{cifar-10-python.tar.gz}).
+Lo hice a dos escalas, porque cada una responde una pregunta distinta:
+\begin{itemize}
+  \item \textbf{Escala del artículo, en GPU} (¿la implementación reproduce el número publicado?). ConvMixer-256/8 con
+  $k=5$ y $p=2$ (594\,186 parámetros) en una GPU Tesla T4 gratuita, primero con la receta del repositorio oficial
+  (\url{https://github.com/locuslab/convmixer-cifar10}; Google Colab, 100 épocas) y después con la receta del
+  artículo (Kaggle, 200 épocas, mixup y CutMix, sin \emph{weight decay}). Script: \texttt{src/colab\_receta\_paper.py}.
+  \item \textbf{Escala reducida, en CPU} (¿se sostienen las ablaciones y la comparación con modelos más simples cuando
+  el cómputo es escaso?). ConvMixer-128/8 con $p=2$, \epocasCNN{} épocas en la CPU de mi computadora (8 núcleos), con
+  ablaciones de núcleo ($k=3$) y de parche ($p=4$), una ResNet entrenada con la misma receta y cinco modelos del
+  programa del curso sobre píxeles crudos: asociador lineal por seudoinversa con regularización de Tikhonov,
+  perceptrón promediado \citep{freund}, MLP, ELM \citep{elm,elmreg} y ML-ELM \citep{mlelm}.
+\end{itemize}
+En ambas escalas se mantuvo lo que define la metodología: la arquitectura (transcripción literal de la Fig.~7, con el
+número de parámetros verificado contra la ec.~4), AdamW, el programa triangular de tasa de aprendizaje, el recorte
+de la norma del gradiente y la métrica (exactitud top-1 sobre las 10\,000 imágenes de prueba).
+
+\textbf{Preprocesamiento.} Normalización por canal con la media y el desvío de CIFAR-10 (el equivalente, para imágenes
+en color, de dividir los píxeles por 255 que vimos en clase con MNIST: llevar las entradas a una escala comparable
+para que el descenso por gradiente converja) y aumentación de datos (escalado y recorte aleatorio, espejo horizontal;
+en GPU, además, RandAugment, ColorJitter y \emph{random erasing}). Las etiquetas entran como índices de clase a la
+entropía cruzada, que internamente equivale a la codificación \emph{one-hot} con salida \emph{softmax}.
+
+\textbf{Partición y protocolo (Unidad~1).} En CPU separé 45\,000 imágenes para entrenar y 5\,000 para validar, y miré
+el test una sola vez, al final; los modelos clásicos eligieron su regularización por validación cruzada de 5 pliegues
+(seudoinversa) o por el conjunto de validación (ELM). En GPU seguí el protocolo del repositorio oficial, que entrena con
+las 50\,000 y mide el test en cada época; para no elegir la época por el test, \emph{informo siempre la última}, nunca
+la mejor. El código, las semillas y los hiperparámetros están en el repositorio (\texttt{src/}, \texttt{config.json})
+y en el notebook \texttt{notebooks/replica\_convmixer.ipynb}.
+
+% -----------------------------------------------------------------
+\subsection{Resultado principal: con el cómputo del artículo, la réplica iguala el valor publicado}
+\input{../presentacion/tabla_cpu_gpu.tex}
+
+\begin{figure}[h]
+\caption{De la CPU a la receta del artículo: qué cambió en cada paso y cuánto subió la exactitud}
+\label{fig:escalera}
+\centering
+\includegraphics[width=0.72\textwidth]{f_escalera.png}
+\nota{Exactitud de test (10\,000 imágenes), una corrida por configuración, última época. La línea roja es el valor
+publicado para ConvMixer-256/8 con $k=5$ y $p=2$ (Trockman y Kolter, 2023, Tabla~4). Elaboración propia a partir de
+\texttt{results/*.json}.}
+\end{figure}
+
+Con la receta del artículo, la réplica llegó a \textbf{\pct{\accKaggle}} de exactitud de test, frente al \pct{95,21}
+publicado para la misma configuración (Tabla~\ref{tab:cpugpu}, Figura~\ref{fig:escalera}). Es el resultado central del
+trabajo: muestra que la implementación es correcta y que la metodología del artículo es reproducible con una GPU
+gratuita. La Figura~\ref{fig:escalera} descompone el camino desde la CPU: \textbf{+\subidaCPUColab{} puntos} al pasar a la
+escala del artículo (modelo 2,7 veces más grande, 10 veces más épocas, aumentación completa) y \textbf{+\subidaColabKaggle{}}
+al pasar de la receta del repositorio a la del artículo (el doble de épocas, mixup, CutMix y sin \emph{weight decay}).
+
+¿La réplica \emph{supera} al artículo? No se puede afirmar. La diferencia es de 0,27 puntos con una sola semilla. En
+clase vimos que los pesos se inicializan al azar y que, como la función de error de una red no es convexa, cada
+inicialización desciende hacia un mínimo distinto; por eso el docente recomendó, una vez elegido un modelo, probarlo con
+varias semillas. No pude hacerlo por costo (85 minutos de GPU por corrida), pero sí puedo acotar el ruido de otra forma:
+en las últimas 10 épocas, con la tasa de aprendizaje casi nula, la exactitud osciló entre valores cuya media es
+\pct{\mediaKaggleDiez} y cuyo desvío es de \sdKaggleDiez{} puntos; el máximo de toda la corrida fue \pct{\accKaggleMax}
+(época \epKaggleMax). Ese ruido de época a época es menor que la diferencia con el artículo, pero la variabilidad entre
+semillas suele ser mayor (del orden de 0,1 a 0,3 puntos en CIFAR-10), así que lo prudente es decir que la réplica
+\emph{iguala} el valor publicado. Tampoco puedo atribuir la ganancia de la segunda escala a un solo factor, porque
+cambié a la vez épocas, mixup/CutMix y \emph{weight decay}; la Tabla~3 del artículo muestra que quitar mixup y CutMix
+casi no cambia el resultado, lo que sugiere que el grueso viene de duplicar las épocas.
+
+% -----------------------------------------------------------------
+\subsection{Análisis de la dinámica de entrenamiento}
+\textbf{La tasa de aprendizaje explica la forma de la curva.} En clase vimos el descenso por gradiente como
+$w_{t+1}=w_t-\eta\,\nabla E(w_t)$ y simulamos qué pasa con distintos valores de $\eta$: con una tasa grande el punto
+``rebota'' de un lado al otro del mínimo; con una chica converge, pero lento. La Figura~\ref{fig:lr} muestra exactamente
+eso en una red de 600\,000 parámetros. El programa triangular del artículo sube la tasa hasta $\eta=0{,}05$ en la
+época 80 y después la baja hasta casi cero. Mientras la tasa es alta, la exactitud de test oscila varios puntos de una
+época a otra: el optimizador explora y no se asienta (a la época 100 iba en \pct{\accKaggleEpCien}). Recién cuando la
+tasa baja, la curva se vuelve suave y sube de forma sostenida: cruzó el \pct{95} en la época \epKaggleNoventaCinco{} y
+ganó tres puntos en las últimas cien. Esto también explica por qué el modelo de CPU, con sólo \epocasCNN{} épocas, se
+``estabiliza'' al final: no porque haya terminado de aprender, sino porque su tasa de aprendizaje llega a cero
+(Figura~\ref{fig:curvas}). AdamW agrega, sobre esta idea, una tasa adaptativa por parámetro y el término de
+\emph{momentum} que mencionamos en clase como mejoras del descenso por gradiente clásico.
+
+\begin{figure}[h]
+\caption{Exactitud de test por época con la receta del artículo y programa triangular de la tasa de aprendizaje}
+\label{fig:lr}
+\centering
+\includegraphics[width=0.74\textwidth]{f_tasa_aprendizaje.png}
+\nota{Kaggle, ConvMixer-256/8, $k=5$, $p=2$, 200 épocas, lotes de 512. La curva de test se muestra sólo para
+seguimiento: el valor que se informa es el de la última época. El área naranja es la tasa de aprendizaje del programa
+triangular del repositorio oficial (eje derecho). Elaboración propia.}
+\end{figure}
+
+\textbf{Sobreajuste y subajuste.} La herramienta de clase para diagnosticar un modelo es comparar la curva de
+entrenamiento con la de validación: la de entrenamiento casi siempre baja (o, en exactitud, sube), y lo que importa es
+si la de validación la acompaña. La Figura~\ref{fig:ajuste} pone tres casos lado a lado:
+\begin{itemize}
+  \item \emph{MLP (U3): sobreajuste.} A partir de la época 6 las curvas se separan y al final hay \brechaMLP{} puntos
+  entre entrenamiento (\pct{\entrMLP}) y validación (\pct{\valMLP}). Con 3,7 millones de parámetros y sin ningún
+  supuesto sobre la estructura de la imagen, la red memoriza el conjunto de entrenamiento. Aquí habría servido la
+  \emph{parada temprana} que vimos en clase: cortar cuando el error de validación deja de mejorar.
+  \item \emph{ConvMixer-128/8 en CPU: subajuste por falta de épocas.} La brecha es de sólo \brechaCM{} puntos y las dos
+  curvas siguen subiendo juntas hasta que la tasa de aprendizaje se anula. El modelo no memoriza: le falta
+  entrenamiento. Por eso la diferencia con el artículo se explica por cómputo y no por la arquitectura.
+  \item \emph{ConvMixer-256/8 en GPU (Colab): buen ajuste.} Tras 100 épocas la brecha es de \brechaColab{} puntos
+  (\pct{\entrColab} frente a \pct{\accColab}). La aumentación de datos funciona como regularizador: cada época el
+  modelo ve versiones distintas de las mismas imágenes, lo que hace más difícil memorizarlas. En las primeras épocas,
+  incluso, la exactitud de entrenamiento queda \emph{por debajo} de la de test, porque se mide sobre imágenes
+  aumentadas, más difíciles que las originales.
+\end{itemize}
+
+\begin{figure}[h]
+\caption{Curvas de entrenamiento frente a validación o test: sobreajuste, subajuste y buen ajuste}
+\label{fig:ajuste}
+\centering
+\includegraphics[width=\textwidth]{f_ajuste.png}
+\nota{Exactitud por época. Izquierda: MLP 3072-1024-512-10, semilla 0, 15 épocas en CPU. Centro: ConvMixer-128/8,
+$k=9$, $p=2$, 10 épocas en CPU (validación de 5\,000 imágenes). Derecha: ConvMixer-256/8, $k=5$, $p=2$, receta del
+repositorio, 100 épocas en GPU (test). El área roja marca la brecha entre entrenamiento y evaluación. Elaboración propia.}
+\end{figure}
+
+\begin{figure}[h]
+\caption{Curvas de validación de las CNN en CPU y exactitud frente a parámetros de todos los modelos}
+\label{fig:curvas}
+\centering
+\includegraphics[width=0.49\textwidth]{f_curvas_validacion.png}\hfill
+\includegraphics[width=0.49\textwidth]{f_comparacion.png}
+\nota{Izquierda: exactitud en las 5\,000 imágenes de validación por época; la línea roja es el valor publicado para
+ConvMixer-256/8 con 200 épocas. Derecha: exactitud de test frente al número de parámetros (escala logarítmica).
+Elaboración propia a partir de \texttt{results/*.json}.}
+\end{figure}
+
+% -----------------------------------------------------------------
+\subsection{Análisis de las ablaciones y del costo (escala reducida)}
+\begin{table}[h]\small
+\caption{Réplica en CIFAR-10 a escala reducida: exactitud de test de los modelos de las cinco unidades}
+\label{tab:replica}
+\centering
+\resizebox{\textwidth}{!}{\begin{tabular}{llrrrr}
+\toprule
+Unidad & Modelo & Parámetros & Test (\%) & Img/s (CPU) & Entrenamiento\\
+\midrule
+U4 & \textbf{ConvMixer-128/8}, $k=9$, $p=2$ & \paramsCMnueve & \textbf{\accCMnueve} & \tputCMnueve & \minCMnueve\ min\\
+U4 & ConvMixer-128/8, $k=3$, $p=2$ & \paramsCMtres & \accCMtres & \tputCMtres & \minCMtres\ min\\
+U4 & ConvMixer-128/8, $k=9$, $p=4$ & \paramsCMpcuatro & \accCMpcuatro & \tputCMpcuatro & \minCMpcuatro\ min\\
+U4 & ResNet (32-64-128), misma receta & \paramsResNet & \accResNet & \tputResNet & \minResNet\ min\\
+U3 & MLP 3072-1024-512-10 (AdamW) & \paramsMLP & \accMLP & \tputMLP & --\\
+U5 & ELM ($L=\LELM$, $\lambda$ por validación) & \paramsELM & \accELM & -- & --\\
+U5 & ML-ELM (1000-1000 + ELM 3000) & -- & \accMLELM & -- & --\\
+U2 & Seudoinversa ($\lambda=\lamCV$ por CV) & 30\,730 & \accLineal & -- & --\\
+U2 & Perceptrón simple multiclase (promediado) & 30\,730 & \accPerceptron & -- & --\\
+\midrule
+ & \emph{Artículo: ConvMixer-256/8, $k=9$, $p=2$, 200 ép., GPU} & 709\,k & 95,00 & -- & --\\
+\bottomrule
+\end{tabular}}
+\nota{Test de 10\,000 imágenes, evaluado una sola vez. Las CNN usan una semilla; MLP, ELM, ML-ELM y perceptrón, el
+promedio de 3 semillas. Img/s: inferencia en la misma CPU (8 núcleos) con lotes de 64. Entrenamiento: minutos por
+corrida, sólo para las CNN, que corrieron solas en la máquina. La última fila es el valor publicado (Trockman y
+Kolter, 2023, Tabla 4).}
+\end{table}
+
+\begin{itemize}
+  \item \emph{Tamaño de parche: se reprodujo.} Con $p=4$ la exactitud cae a \pct{\accCMpcuatro} ($-$\difPatch{}
+  puntos frente a $p=2$; en el artículo, $-2{,}4$). Con parches más grandes la resolución interna baja de
+  $16\times16$ a $8\times8$ y el modelo pierde detalle, aunque corre unas 3,7 veces más rápido. Es el resultado que
+  mejor apoya la tesis del artículo: la representación de entrada importa.
+  \item \emph{Tamaño de núcleo: no se reprodujo.} Con $k=3$ obtuve \pct{\accCMtres}, es decir,
+  \textbf{\difKernelAbs{} puntos a favor del núcleo chico}, al revés que en el artículo ($+2{,}3$ a favor de $k=9$
+  con 200 épocas). El análisis de la sección anterior sugiere por qué: con \epocasCNN{} épocas el modelo está en
+  subajuste, y el que tiene menos parámetros (150\,k frente a 223\,k) y un sesgo local más fuerte converge antes. Los
+  núcleos grandes necesitan más entrenamiento para aprovechar el campo receptivo amplio, cosa que los propios autores
+  admiten (``\emph{with more training iterations or more regularization, the effect of larger kernels would be more
+  pronounced}'', Apéndice~B). Con una sola semilla por modelo, la diferencia es indicativa pero no concluyente.
+  \item \emph{ConvMixer frente a ResNet: empate.} La ResNet entrenada con la misma receta obtuvo \pct{\accResNet}
+  frente a \pct{\accCMnueve}, una diferencia de 0,3 puntos, menor que la variabilidad esperable entre semillas. El
+  artículo encuentra una ventaja del ConvMixer en ImageNet, con modelos 100 veces más grandes; en esta escala no la
+  observo.
+  \item \emph{Costo: se reprodujo.} La ResNet procesa \tputResNet{} imágenes por segundo y el ConvMixer,
+  \tputCMnueve: la ResNet es \ratioTput{} veces más rápida, en línea con las Tablas~1 y~2 del artículo. El
+  entrenamiento muestra lo mismo: 110 minutos el ConvMixer y 32 la ResNet. La causa es la convolución
+  \emph{depthwise} de núcleo grande aplicada sobre una resolución interna alta, que las bibliotecas no optimizan bien.
+\end{itemize}
+
+\begin{figure}[h]
+\caption{Ablaciones de la réplica frente a la Tabla 4 del artículo, y velocidad frente a exactitud}
+\label{fig:ablaciones}
+\centering
+\includegraphics[width=0.49\textwidth]{f_ablaciones.png}\hfill
+\includegraphics[width=0.49\textwidth]{f_throughput.png}
+\nota{Izquierda: exactitud de test de la réplica (ConvMixer-128/8, 10 épocas, CPU) y del artículo (ConvMixer-256/8,
+200 épocas, GPU; Trockman y Kolter, 2023, Tabla~4). Derecha: imágenes por segundo en inferencia, medidas en la misma
+CPU con lotes de 64 (eje logarítmico). Elaboración propia.}
+\end{figure}
+
+\textbf{La lección de cómputo.} En un tiempo de reloj parecido (entre 1,5 y 2 horas), la GPU entrenó un modelo 2,7
+veces más grande, con 10 veces más épocas y con la aumentación completa, y ganó unos 12 puntos con el mismo código.
+Esto relativiza las comparaciones entre arquitecturas: una parte de lo que se atribuye a ``un modelo mejor''
+corresponde a ``un modelo que recibió más cómputo y una receta más trabajada''. Es la misma crítica que se le puede
+hacer al artículo cuando compara contra números copiados de otros trabajos. En clase se dijo que elegir
+hiperparámetros ``tiene un poco de arte'' y que, si cada prueba lleva horas, mil pruebas son miles de horas: esta
+réplica lo vivió en carne propia (Colab gratuito cortó una corrida en la época 84 y luego negó la GPU por límite de uso;
+la receta del artículo se terminó corriendo en Kaggle, donde cada época fue más del doble de rápida con la misma GPU,
+probablemente porque la carga y aumentación de imágenes en CPU usó 4 procesos en lugar de 2).
+
+% -----------------------------------------------------------------
+\subsection{Análisis de los errores y de lo que aprende el modelo}
+\textbf{Matriz de confusión.} La exactitud global esconde diferencias grandes entre clases
+(Figura~\ref{fig:confusion}). El ConvMixer-128/8 acierta el \pct{95} de los autos y el \pct{94} de las ranas, pero
+sólo el \pct{62} de los gatos. Las confusiones se concentran en pares visualmente parecidos: perro clasificado como gato
+(\pct{13}) y gato como perro (\pct{12}); gato, pájaro y ciervo como rana (entre \pct{8} y \pct{10}); camión como auto
+(\pct{7}). Son errores ``razonables'': a $32\times32$ píxeles, la forma general de un gato y un perro es casi la misma,
+y lo que los distingue (orejas, hocico) ocupa muy pocos píxeles. Que la rana atraiga errores de varias clases sugiere
+que el modelo usa mucho el color y la textura del fondo (verde, tierra), un sesgo conocido de las CNN. Como CIFAR-10
+está balanceado (1\,000 imágenes de prueba por clase), la exactitud es una métrica adecuada y no hace falta recurrir a
+precisión, exhaustividad o F1; en un problema desbalanceado, como muchos de imágenes médicas, sí haría falta.
+
+\textbf{Qué aprende la capa de parches.} La convolución de embebido es la única que ve píxeles. Sus filtros
+(Figura~\ref{fig:confusion}, derecha) son bordes orientados y manchas de color, los mismos que describen los autores
+en su Apéndice~C y que aparecen en la primera capa de casi cualquier CNN. Esto conecta con la consigna sobre
+``selección de características'': el modelo no recibe rasgos diseñados a mano; los \emph{aprende} a partir de la
+entropía cruzada.
+
+\begin{figure}[h]
+\caption{Matriz de confusión del ConvMixer-128/8 y filtros aprendidos por la capa de parches}
+\label{fig:confusion}
+\centering
+\includegraphics[width=0.53\textwidth]{f_confusion.png}\hfill
+\includegraphics[width=0.40\textwidth]{f_filtros.png}
+\nota{Izquierda: test de 10\,000 imágenes, porcentaje por fila (clase real). Derecha: 64 filtros RGB de $4\times4$
+del ConvMixer con $p=4$. Elaboración propia.}
+\end{figure}
+
+% -----------------------------------------------------------------
+\subsection{Análisis de los modelos del programa del curso}
+El orden de exactitud reproduce el recorrido del curso: perceptrón (\pct{\accPerceptron}) $\approx$ seudoinversa
+(\pct{\accLineal}) $<$ ML-ELM (\pct{\accMLELM}) $<$ ELM (\pct{\accELM}) $<$ MLP (\pct{\accMLP}) $\ll$ CNN
+(\pct{\accResNet}--\pct{\accCMtres}) (Figura~\ref{fig:barras}).
+\begin{itemize}
+  \item \emph{Modelos lineales (U2).} El perceptrón y la seudoinversa empatan porque comparten la misma limitación:
+  una frontera lineal sobre los 3\,072 píxeles. Es la versión en imágenes del problema XOR que vimos en clase: así
+  como ninguna recta separa los casos de la compuerta XOR, ningún hiperplano en el espacio de píxeles separa ``gato'' de
+  ``perro'', porque la clase depende de combinaciones no lineales de píxeles, no de su suma ponderada. La validación
+  cruzada de 5 pliegues (Figura~\ref{fig:clasicos}, izquierda) eligió una regularización fuerte ($\lambda=\lamCV$):
+  la exactitud mejora algo más de dos puntos al regularizar, señal de que el sistema está mal condicionado (píxeles vecinos
+  casi colineales).
+  \item \emph{ELM (U5).} Agregar una capa oculta aleatoria con ReLU rompe la linealidad y suma 7 puntos. La exactitud
+  sube de forma monótona con el número de neuronas (Figura~\ref{fig:clasicos}, derecha) y casi no sobreajusta
+  (\pct{51} en entrenamiento frente a \pct{47} en test con $L=3\,000$), porque $N=45\,000\gg L$: el límite fue la
+  memoria, no el método. Pero sus rasgos aleatorios no aprovechan la estructura espacial. El ML-ELM quedó por debajo
+  de la ELM simple: sus autoencoders comprimen los píxeles a 1\,000 dimensiones y pierden información útil para
+  clasificar.
+  \item \emph{MLP (U3).} Aprender la capa oculta por retropropagación, en lugar de fijarla al azar, suma otros 10
+  puntos, pero el MLP sobreajusta (Figura~\ref{fig:ajuste}) y, con 16 veces más parámetros que el ConvMixer, queda 25
+  puntos abajo.
+  \item \emph{CNN (U4).} La convolución incorpora dos supuestos sobre las imágenes: \emph{localidad} (un píxel se
+  relaciona sobre todo con sus vecinos) y \emph{pesos compartidos} (el mismo detector sirve en cualquier posición). Es
+  la mejor ilustración del \emph{sesgo inductivo}, el concepto sobre el que gira el artículo: los supuestos correctos
+  valen más que los parámetros.
+\end{itemize}
+
+\begin{figure}[h]
+\caption{Exactitud de test de todos los modelos de la réplica en CIFAR-10}
+\label{fig:barras}
+\centering
+\includegraphics[width=0.72\textwidth]{f_barras.png}
+\nota{Azul oscuro: modelo del artículo; naranja: línea de base ResNet; gris: ablaciones y modelos de las unidades 2,
+3 y 5. Promedio de 3 semillas en los modelos no convolucionales. Elaboración propia.}
+\end{figure}
+
+\begin{figure}[h]
+\caption{Validación cruzada de la seudoinversa y exactitud de la ELM según el número de neuronas ocultas}
+\label{fig:clasicos}
+\centering
+\includegraphics[width=0.48\textwidth]{f_cv_lineal.png}\hfill
+\includegraphics[width=0.48\textwidth]{f_elm.png}
+\nota{Izquierda: exactitud media $\pm$ desvío en 5 pliegues de las 45\,000 imágenes de entrenamiento; el test se usa
+una sola vez, con el $\lambda$ elegido. Derecha: ELM con $L$ entre 500 y 3\,000 neuronas, 3 semillas. Elaboración propia.}
+\end{figure}
+
+% -----------------------------------------------------------------
+\subsection{Limitaciones de la réplica}
+Una sola semilla por CNN y por corrida en GPU, por costo de cómputo; en GPU, test medido en cada época (aunque se
+informa la última); la segunda escala cambió tres factores a la vez; en CPU, sólo \epocasCNN{} épocas y ningún ajuste
+de hiperparámetros para la ResNet (igual que en el artículo); y modelos clásicos sobre píxeles crudos, sin extracción
+de rasgos. Las diferencias menores a medio punto no deben interpretarse.
+
+% =================================================================
+\section{Conceptos del curso en el artículo y en la réplica}
+\begin{table}[H]\small
+\caption{Conceptos vistos en clase y dónde aparecen en este trabajo}
+\label{tab:conceptos}
+\centering
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}X}
+\toprule
+Concepto de clase & Dónde aparece y qué se observó\\
+\midrule
+Perceptrón y separabilidad lineal (XOR) & Los modelos lineales no pasan del \pct{41}: las clases de CIFAR-10 no son linealmente separables en el espacio de píxeles.\\
+Funciones de activación & El ConvMixer usa GELU, una versión suave de ReLU; el artículo muestra que cambiarla por ReLU cuesta sólo 0,4 puntos. Sigmoide y tangente no se usan en capas ocultas por el desvanecimiento del gradiente.\\
+Retropropagación y desvanecimiento del gradiente & Conexión residual en la mezcla espacial y BatchNorm tras cada convolución: permiten apilar 8 a 32 bloques sin que el gradiente se desvanezca.\\
+Softmax, \emph{one-hot} y entropía cruzada & Capa de salida de todos los modelos neuronales. Mixup y CutMix mezclan dos imágenes y sus etiquetas \emph{one-hot}: el modelo aprende con etiquetas ``suaves'' (por ejemplo, 0,7 gato y 0,3 perro).\\
+Descenso por gradiente y tasa de aprendizaje & Programa triangular: la curva oscila con la tasa alta y converge cuando baja (Figura~\ref{fig:lr}). AdamW agrega tasa adaptativa y \emph{momentum}.\\
+Tamaño de lote y épocas & Lotes de 512 en GPU y 128 en CPU (potencias de 2); 10, 100 y 200 épocas. Las épocas fueron el factor que más pesó.\\
+Normalización de las entradas & Normalización por canal antes de entrenar, como dividir por 255 en MNIST.\\
+Entrenamiento, validación y test; parada temprana & Partición 45\,000/5\,000/10\,000 y test usado una vez (CPU). La crítica principal al artículo: en CIFAR-10 eligió hiperparámetros mirando el test.\\
+Sobreajuste y subajuste & MLP con 18 puntos de brecha (sobreajuste); ConvMixer en CPU con 1,5 (subajuste por pocas épocas); aumentación de datos como regularizador (Figura~\ref{fig:ajuste}).\\
+Inicialización aleatoria y semillas & Una sola semilla en el artículo y en la réplica: diferencias de décimas no son concluyentes.\\
+Validación cruzada y regularización (U1, U2) & $\lambda$ de la seudoinversa elegido por 5 pliegues; \emph{weight decay} en AdamW.\\
+Convolución, pesos compartidos, CNN (U4) & Todo el ConvMixer: embebido de parches = convolución con paso igual al núcleo; \emph{depthwise} + \emph{pointwise} = convolución separable.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+

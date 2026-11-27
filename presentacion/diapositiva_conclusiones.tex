@@ -1,0 +1,29 @@
+\begin{frame}{Conclusiones}
+  \begin{columns}[T]
+    \begin{column}{.48\textwidth}
+      \begin{block}{Sobre el artículo}
+        \footnotesize
+        \begin{itemize}
+          \item La idea es fuerte y simple: una CNN con parches y diseño isotrópico compite con los transformers.
+          \item La evidencia es parcial: sin diseño factorial, con recetas distintas entre modelos, una sola corrida
+          y ajustes mirando el test.
+          \item Muestra algo valioso: la receta de entrenamiento pesa tanto como la arquitectura.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{.48\textwidth}
+      \begin{block}{Sobre la réplica}
+        \footnotesize
+        \begin{itemize}
+          \item Con el cómputo del artículo, \textbf{\accKaggle\,\%} frente a 95,21\,\%: la metodología es
+          reproducible con una GPU gratuita.
+          \item Con poco cómputo: ConvMixer $\approx$ ResNet, y la ResNet es \ratioTput{} veces más rápida.
+          \item Se reproduce el efecto del parche; el del núcleo grande, no en subajuste.
+          \item Las curvas (tasa de aprendizaje, brecha entrenamiento--validación) explican cada diferencia.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+  \clave{Replicar no es copiar un número: es seguir el procedimiento, medir lo mismo y poder explicar cada
+  diferencia. Aquí cada brecha tiene una causa concreta: épocas, tamaño, aumentación o la semilla.}
+\end{frame}
