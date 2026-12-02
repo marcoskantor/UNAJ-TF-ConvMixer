@@ -1,0 +1,20 @@
+\begin{table}[h]\small
+\caption{La misma metodología con distinto cómputo: CPU propia, GPU de Colab, GPU de Kaggle y artículo}
+\label{tab:cpugpu}
+\centering
+\resizebox{\textwidth}{!}{\begin{tabular}{lcccc}
+\toprule
+ & CPU propia (8 núcleos) & Google Colab (T4) & Kaggle (T4) & Artículo (GPU)\\
+\midrule
+Modelo & 128/8, $k=9$, $p=2$ & 256/8, $k=5$, $p=2$ & 256/8, $k=5$, $p=2$ & 256/8, $k=9$ o $5$, $p=2$\\
+Parámetros & 223\,370 & 594\,186 & 594\,186 & 709\,k / 594\,k\\
+Aumentación & escalado, recorte y espejo & + RandAugment, ColorJitter, borrado & Colab + mixup y CutMix & \texttt{timm} + mixup y CutMix\\
+Weight decay & 0,01 & 0,005 & 0 & 0 (Tabla 4)\\
+Épocas & \epocasCNN & \epColab & \epKaggle & 200\\
+Tiempo por época & \minEpCPU{} min & \segColab{} s & \segKaggle{} s & no informado\\
+Tiempo total & \minCMnueve{} min & \minColab{} min & \minKaggle{} min & no informado\\
+Exactitud de test & \pct{\accCMnueve} & \pct{\accColab} & \pct{\accKaggle} & \pct{95,0} / \pct{95,21}\\
+\bottomrule
+\end{tabular}}
+\nota{Una corrida por configuración, sin repetir semillas. Colab y Kaggle: se informa la última época, sin elegir la mejor; ambas con una GPU Tesla T4 (en Kaggle la sesión tenía dos, pero el script usa una). Colab entrenó \colabNota. Valores del artículo: Trockman y Kolter (2023, Tabla 4). Antes de la corrida de Colab que se informa hubo otra idéntica que se cortó en la época 84 (94,50 \%); el registro está en \texttt{results/}.}
+\end{table}

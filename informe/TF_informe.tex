@@ -1,8 +1,8 @@
 % =================================================================
-% Trabajo Final Integrador — Tópicos en Aprendizaje Automático (UNAJ)
+% Trabajo Final Integrador — Aprendizaje Automático (UNAJ)
 % Análisis crítico de "Patches Are All You Need?" (Trockman & Kolter)
-% Compilar: pdflatex TF_informe.tex (dos pasadas). Los números salen de
-% ../presentacion/resultados.tex, generado por src/figuras.py.
+% Compilar: latexmk -pdf TF_informe.tex. Los números salen de resultados.tex y analisis.tex,
+% generados por src/figuras.py y src/figuras_analisis.py a partir de results/*.json.
 % =================================================================
 \documentclass[11pt,a4paper]{article}
 \usepackage{iftex}
@@ -19,43 +19,76 @@
 \usepackage[round]{natbib}
 \usepackage{float}
 \usepackage[section]{placeins}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
 \usepackage[hidelinks]{hyperref}
+\usepackage{amsthm}
+\usepackage{setspace}
+\usepackage[most]{tcolorbox}
+\onehalfspacing
 \definecolor{unajazul}{HTML}{003366}
+\definecolor{naranja}{HTML}{D9822B}
+\definecolor{celeste}{HTML}{5B9BD5}
+\definecolor{gris}{HTML}{8C8C8C}
 \titleformat{\section}{\large\bfseries\color{unajazul}}{\thesection.}{0.5em}{}
 \titleformat{\subsection}{\normalsize\bfseries\color{unajazul}}{\thesubsection}{0.5em}{}
 \graphicspath{{../figuras/}}
-\input{../presentacion/resultados.tex}
-\input{../presentacion/analisis.tex}
+\input{resultados.tex}
+\input{analisis.tex}
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\includegraphics[height=26pt]{logo_unaj.png}}
 \fancyhead[R]{\small\bfseries Doctorado en Ciencia y Tecnología}
 \fancyfoot[C]{\small\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
-\setlength{\parskip}{0.45em}
+\setlength{\parskip}{0.8em}
 \setlength{\parindent}{0pt}
-\setlist{itemsep=0.15em,topsep=0.3em}
+\setlist{itemsep=0.35em,topsep=0.5em}
+\setlength{\bibsep}{0.6em}
+\setlength{\abovedisplayskip}{10pt}\setlength{\belowdisplayskip}{10pt}
 \newcommand{\pct}[1]{#1\,\%}
 % Formato APA 7 para tablas y figuras: "Tabla 1" en negrita, título en cursiva en la línea siguiente, nota debajo
 \captionsetup{labelfont=bf,textfont=it,labelsep=newline,justification=raggedright,singlelinecheck=false,skip=4pt}
 \captionsetup[table]{name=Tabla}
-\newcommand{\nota}[1]{\par\vspace{3pt}{\footnotesize\raggedright\textit{Nota.} #1\par}}
+\newcommand{\nota}[1]{\par\vspace{3pt}{\footnotesize\singlespacing\raggedright\textit{Nota.} #1\par}}
+% Recuadro para aclaraciones que vinculan el texto con la cursada, la bibliografía o la tesis
+\newtcolorbox{aclaracion}[1][Aclaración]{enhanced,breakable,colback=unajazul!4,colframe=unajazul!70,boxrule=0.6pt,arc=2pt,
+  left=6pt,right=6pt,top=4pt,bottom=4pt,fonttitle=\bfseries\small,coltitle=white,colbacktitle=unajazul!80,title=#1,before upper=\small\setstretch{1.25}}
+\captionsetup{font={small,singlespacing}}
 
 \begin{document}
-\thispagestyle{fancy}
-\begin{center}
-  {\Large\bfseries Curso: Tópicos en Aprendizaje Automático}\\[0.4em]
-  {\large Trabajo Final Integrador: Análisis Crítico de un Artículo Científico}\\[0.9em]
-  {\Large\bfseries\color{unajazul} ¿Bastan los parches? Análisis y réplica parcial del ConvMixer}\\[0.5em]
-  {\normalsize Trockman, A. y Kolter, J. Z. (2023). \emph{Patches Are All You Need?}\\
-   Transactions on Machine Learning Research. arXiv:2201.09792.}\\[0.9em]
-  {\normalsize Marcos David Kantor}\\
-  {\small Docentes: Dr.\ Ing.\ Martín Morales y Dr.\ Ing.\ Marcelo Cappelletti --- Universidad Nacional Arturo Jauretche, 2026}
-\end{center}
+% ---------------- Carátula ----------------
+\begin{titlepage}
+\begin{singlespace}
+\centering
+\includegraphics[height=2.6cm]{logo_unaj.png}\par\vspace{0.6cm}
+{\large\bfseries Universidad Nacional Arturo Jauretche}\par\vspace{0.15cm}
+{\large Doctorado en Ciencia y Tecnología}\par\vspace{1.6cm}
+{\Large\bfseries Curso: Aprendizaje Automático}\par\vspace{0.3cm}
+{\large Trabajo Final Integrador: Análisis Crítico de un Artículo Científico}\par\vspace{2.2cm}
+{\color{unajazul}\rule{0.8\textwidth}{0.8pt}}\par\vspace{0.5cm}
+{\LARGE\bfseries\color{unajazul} ¿Bastan los parches?}\par\vspace{0.3cm}
+{\Large\color{unajazul} Análisis crítico, fundamentos matemáticos y réplica del ConvMixer en CIFAR-10}\par\vspace{0.5cm}
+{\color{unajazul}\rule{0.8\textwidth}{0.8pt}}\par\vspace{1.2cm}
+{\normalsize Artículo analizado:\\[0.2cm]
+Trockman, A. y Kolter, J. Z. (2023). Patches are all you need? \emph{Transactions on Machine Learning Research}.\\
+\url{https://doi.org/10.48550/arXiv.2201.09792}}\par\vfill
+\begin{tabular}{rl}
+\textbf{Doctorando:} & Marcos David Kantor\\[0.15cm]
+\textbf{Docentes:} & Dr.\ Ing.\ Martín Morales\\
+ & Dr.\ Ing.\ Marcelo Cappelletti\\[0.15cm]
+\textbf{Proyecto de tesis:} & Inteligencia Artificial para la Evaluación de Inestabilidad Espinal\\
+\end{tabular}\par\vspace{1.4cm}
+{\large Florencio Varela, Buenos Aires --- diciembre de 2026}
+\end{singlespace}
+\end{titlepage}
 
-\begin{center}
-\fbox{\begin{minipage}{0.93\textwidth}\small
-\textbf{Resumen.} El artículo de \citet{convmixer} pregunta si el buen desempeño de los \emph{Vision Transformers} (ViT) se debe a la
+% ---------------- Resumen ----------------
+\pagenumbering{roman}
+\thispagestyle{fancy}
+\section*{Resumen}
+\addcontentsline{toc}{section}{Resumen}
+El artículo de \citet{convmixer} pregunta si el buen desempeño de los \emph{Vision Transformers} (ViT) se debe a la
 autoatención o a que la imagen entra dividida en \emph{parches}. Para separar ambos factores propone el ConvMixer,
 una red que conserva el diseño de parches del ViT pero reemplaza toda la atención por convoluciones estándar, y
 muestra que iguala o supera a ViT, MLP-Mixer, ResMLP y ResNet de tamaño comparable en ImageNet-1k.
@@ -64,13 +97,23 @@ artículo (200 épocas, mixup y CutMix) en una GPU gratuita de Kaggle, el ConvMi
 iguala el \pct{95,21} publicado} (una sola semilla); con la receta del repositorio oficial, en Colab, a \pct{\accColab}.
 A escala reducida, en CPU y con \epocasCNN{} épocas, un ConvMixer-128/8 alcanza \pct{\accCMnueve}, igual que una ResNet
 con la misma receta (\pct{\accResNet}), que es \ratioTput{} veces más rápida; se reproduce el efecto del tamaño de
-parche pero no el del núcleo. El análisis de las curvas de entrenamiento, con conceptos vistos en clase (tasa de
+parche pero no el del núcleo. Además, derivo paso a paso las propiedades matemáticas del modelo (embebido de parches como proyección lineal, costo de la convolución separable, conteo de parámetros, campo receptivo, gradiente de la entropía cruzada, AdamW y mixup) y cuantifico la incertidumbre de cada comparación con intervalos de confianza. El análisis de las curvas de entrenamiento, con conceptos vistos en clase (tasa de
 aprendizaje, sobreajuste y subajuste, semillas, separabilidad lineal), explica cada diferencia: la brecha con el
 artículo es de cómputo, no de implementación. Para ubicar el modelo en el programa del curso, lo comparé además con
 una regresión lineal por seudoinversa (\pct{\accLineal}), el perceptrón (\pct{\accPerceptron}), un MLP
 (\pct{\accMLP}) y máquinas de aprendizaje extremo (ELM \pct{\accELM}; ML-ELM \pct{\accMLELM}).
-\end{minipage}}
-\end{center}
+
+\medskip
+\textbf{Palabras clave:} ConvMixer, embebido de parches, redes neuronales convolucionales, sesgo inductivo,
+reproducibilidad, CIFAR-10, imágenes médicas.
+
+\clearpage
+% ---------------- Índices ----------------
+{\setcounter{tocdepth}{2}\tableofcontents}
+\clearpage
+{\singlespacing\listoffigures\bigskip\listoftables}
+\clearpage
+\pagenumbering{arabic}
 
 % =================================================================
 \section{Selección del artículo}
@@ -82,8 +125,7 @@ una regresión lineal por seudoinversa (\pct{\accLineal}), el perceptrón (\pct{
   \item \textbf{Cumple la consigna}: es reciente (2022--2023), aborda un problema relevante de AA (clasificación
   de imágenes y diseño de arquitecturas), presenta un modelo propio, contiene resultados experimentales en dos
   conjuntos de datos y compara varios algoritmos (ResNet, ViT, DeiT, MLP-Mixer, ResMLP, Swin, MobileNet isotrópica).
-  \item \textbf{Ubicación en el programa}: Unidad~4 (CNN): convoluciones 2D, SGD, arquitecturas y modelos de CNN.
-  La réplica toca también las unidades 1, 2, 3 y 5.
+  \item \textbf{Ubicación en la cursada}: el artículo pertenece al tema de la Clase~6 (redes neuronales convolucionales). La réplica recorre además el resto del curso: agrupamiento y validación (Clase~1), regresión lineal (Clase~2), perceptrón (Clase~3), descenso por gradiente (Clase~4) y algoritmos y métricas de evaluación (Clase~5). La Tabla~\ref{tab:conceptos} detalla esa correspondencia.
 \end{itemize}
 
 % =================================================================
@@ -105,6 +147,16 @@ compartidos) sin pagar el costo cuadrático de la atención. Esto tiene consecue
 pocos datos, como las imágenes médicas. El artículo también discute una práctica común: atribuir el éxito de un
 modelo nuevo a su operación más llamativa (la atención) sin aislar los demás cambios.
 
+\begin{aclaracion}[Relación con la cursada: datos no estructurados y extracción de características]
+En la Clase~6 se distinguió entre los datos estructurados (una tabla con columnas fijas, como Iris) y los no
+estructurados (imágenes, texto, video), y entre el aprendizaje automático clásico, donde un experto decide qué
+características extraer, y el aprendizaje profundo, donde el propio algoritmo las aprende. El artículo discute,
+justamente, \emph{cómo} conviene presentarle a la red un dato no estructurado: como una grilla de píxeles (CNN
+clásica) o como un conjunto de parches (ViT y ConvMixer). En términos de la Clase~5, la pregunta de fondo no es qué
+modelo ajusta mejor los datos de entrenamiento, sino cuál \emph{generaliza} mejor a datos nuevos con una cantidad
+limitada de ejemplos.
+\end{aclaracion}
+
 \textbf{Motivación de los autores.} Construir el modelo más simple posible que conserve todo lo que el ViT y el
 MLP-Mixer tienen en común (parches, isotropía, mezcla espacial separada de la mezcla entre canales) y reemplazar la
 atención y las MLP por la operación menos expresiva disponible: la convolución. Si un modelo así compite con los
@@ -113,14 +165,26 @@ es una exageración.
 
 % =================================================================
 \section{Explicación teórica del modelo}
-\subsection{Tipo de algoritmo y tipo de aprendizaje}
+\subsection{Tipos de algoritmos utilizados y tipo de aprendizaje}
 El ConvMixer es una red neuronal convolucional profunda para \textbf{clasificación} de imágenes, entrenada con
 \textbf{aprendizaje supervisado} (pares imagen--etiqueta, pérdida de entropía cruzada) mediante descenso por gradiente
 estocástico (AdamW). No usa pre-entrenamiento ni datos externos. Visto desde el recorrido del curso, es el último
 eslabón de una cadena: el perceptrón (una suma ponderada y un umbral) sólo separa clases con un hiperplano; el
 perceptrón multicapa agrega capas ocultas con activaciones no lineales y resuelve problemas como el XOR; la red
-convolucional reemplaza las capas densas por filtros locales con pesos compartidos, que aprovechan la estructura de la
+convolucional \citep{lecun} reemplaza las capas densas por filtros locales con pesos compartidos, que aprovechan la estructura de la
 imagen. El ConvMixer es una CNN en la que, además, la imagen entra ``tokenizada'' en parches.
+
+Los algoritmos que intervienen, en el artículo y en la réplica, son: (i) \emph{redes neuronales convolucionales} (ConvMixer y ResNet, Clase~6); (ii) \emph{transformers} y \emph{MLP de mezcla} (ViT, DeiT, Swin, MLP-Mixer, ResMLP) como modelos de comparación; (iii) en la réplica, además, \emph{modelos lineales} (asociador por seudoinversa con regularización de Tikhonov y perceptrón), \emph{perceptrón multicapa} y \emph{máquinas de aprendizaje extremo} (ELM y ML-ELM). Todos son clasificadores supervisados; ninguno usa aprendizaje no supervisado ni por refuerzo, salvo el pre-entrenamiento por autoencoders del ML-ELM, que es no supervisado.
+
+\begin{aclaracion}[Ubicación en la taxonomía de la Clase~5]
+En la Clase~5 se agruparon los algoritmos en familias: lineales, de ensamble (Random Forest, \emph{boosting}), SVM,
+probabilísticos, árboles, basados en distancias (KNN), redes neuronales y evolutivos. El ConvMixer pertenece a la
+familia de redes neuronales y, dentro de ella, al aprendizaje profundo. La consigna sugiere también árboles, SVM o
+KNN; no los incluí porque operan sobre vectores de características y, aplicados a los 3\,072 píxeles crudos de
+CIFAR-10, enfrentan la misma limitación que los modelos lineales de la réplica: no aprovechan la vecindad espacial. Para
+cubrir ese contraste usé los modelos de las Clases~2 a~4, que permiten aislar el efecto del sesgo inductivo de la
+convolución con modelos que vimos en detalle.
+\end{aclaracion}
 
 \subsection{Funcionamiento general}
 \begin{enumerate}
@@ -135,7 +199,7 @@ imagen. El ConvMixer es una CNN en la que, además, la imagen entra ``tokenizada
   \end{align}
   La convolución \emph{depthwise} aplica un filtro $k\times k$ distinto a cada canal (no mezcla canales); la
   \emph{pointwise} ($1\times1$) combina los $h$ canales en cada posición. Juntas forman una convolución separable,
-  como en MobileNet. La activación $\sigma$ es GELU, una versión suave de la ReLU que vimos en clase
+  como en MobileNet \citep{mobilenet}. La activación $\sigma$ es GELU, una versión suave de la ReLU que vimos en clase
 ($\mathrm{GELU}(x)=x\,\Phi(x)$): como la ReLU, no se satura para valores positivos y evita el desvanecimiento del
 gradiente que sufren la sigmoide y la tangente hiperbólica en redes profundas. La normalización es BatchNorm, y la
 conexión residual ($+z_{l-1}$) le da al gradiente un camino directo hacia las primeras capas durante la
@@ -144,8 +208,22 @@ retropropagación.
   lineal con \emph{softmax}, como la capa de salida multiclase que usamos en clase con MNIST: devuelve una
   probabilidad por clase y se entrena con entropía cruzada contra la etiqueta \emph{one-hot}.
 \end{enumerate}
-El modelo completo se escribe en unas seis líneas de PyTorch (Fig.~3 del artículo). Mi implementación
+\input{fig_arquitectura.tex}
+La Figura~\ref{fig:arq} resume el flujo de datos. El modelo completo se escribe en unas seis líneas de PyTorch (Fig.~3 del artículo). Mi implementación
 (\texttt{src/modelos.py}) transcribe su Fig.~7.
+
+\begin{aclaracion}[De la CNN de la Clase~6 al ConvMixer]
+La CNN que entrenamos sobre MNIST en la Clase~6 tenía la estructura piramidal clásica: convolución de 64 filtros
+$5\times5$, \emph{max pooling} $2\times2$, convolución de 32 filtros $3\times3$, otro \emph{pooling}, aplanamiento
+(\emph{flatten}) y dos capas densas antes de la salida softmax, con 177\,610 parámetros y 99,2\,\% de exactitud. El
+conteo de la primera capa se hizo en clase como $5\cdot5\cdot64+64=1\,664$ (pesos más un sesgo por filtro). El
+ConvMixer cambia tres cosas de esa receta: (i) no hay \emph{pooling} intermedio, de modo que la resolución no se
+reduce a la mitad en cada etapa (isotropía); (ii) la primera convolución tiene paso igual al núcleo, por lo que
+``corta'' la imagen en parches en lugar de recorrerla píxel a píxel; y (iii) en lugar de aplanar, promedia cada canal
+sobre todas las posiciones (\emph{global average pooling}), lo que elimina las capas densas y la mayor parte de los
+parámetros. Con la misma cuenta de la clase, el embebido de un ConvMixer-256 con $p=2$ tiene $2\cdot2\cdot3\cdot256+256=3\,328$
+pesos y sesgos, y el modelo entero, menos de 600\,000 parámetros para imágenes en color.
+\end{aclaracion}
 
 \subsection{Principales características y parámetros}
 \begin{itemize}
@@ -160,7 +238,7 @@ El modelo completo se escribe en unas seis líneas de PyTorch (Fig.~3 del artíc
   de mucho cómputo y memoria.
 \end{itemize}
 
-\subsection{Modelos comparados que no se ven en el curso}
+\subsection{Modelos de comparación que exceden la cursada}
 \begin{description}[leftmargin=1em,style=nextline]
   \item[ResNet] \citep{resnet} CNN piramidal con conexiones residuales $y=F(x)+x$, que permiten entrenar redes de
   más de cien capas. Es la línea de base clásica.
@@ -182,6 +260,8 @@ entradas de tamaño variable; su alta resolución interna lo hace candidato natu
 \textbf{Limitaciones}: baja velocidad de inferencia (\emph{throughput}) por los parches chicos y los núcleos
 depthwise grandes, que las librerías no optimizan bien; mucha memoria; no es el estado del arte (Swin lo supera
 entre 1,2 y 1,6 puntos y es entre 4 y 6 veces más rápido).
+
+\input{fundamentos.tex}
 
 % =================================================================
 \section{Metodología del artículo}
@@ -270,7 +350,7 @@ lenguaje; \emph{tokenizar} la entrada también lo es.
   \item \emph{Una sola corrida por configuración}, sin intervalos de confianza. Diferencias de 0,2 a 0,4 puntos,
   como las que separan al ConvMixer de DeiT, pueden estar dentro de la variabilidad entre semillas.
   \item \emph{Hiperparámetros de CIFAR-10 elegidos mirando el conjunto de prueba}, sin validación separada, lo que
-  introduce un sesgo optimista (Unidad~1: el test se usa una sola vez).
+  introduce un sesgo optimista (como vimos en la cursada, el test se usa una sola vez).
   \item \emph{Costo}: el \emph{throughput} es entre 4 y 10 veces menor que el de los competidores de tamaño similar, y el modelo mayor
   necesitó unos 90 días-GPU de cómputo.
   \item \emph{Variables de confusión}: GELU frente a ReLU, cantidad de épocas y tamaño de parche distinto del de
@@ -289,7 +369,7 @@ recetas modernas cierran la brecha entre CNN y transformers.
 \section{Implicancias y reflexión crítica}
 \textbf{¿Por qué este artículo?} Por tres razones. Primero, forma parte de la bibliografía que trabajé en la
 materia \emph{Sistemas de Inteligencia Artificial} del ITBA (clase de Transformers y ViT), y analizarlo con la
-lente de la Unidad~4 permite unir ambos cursos. Segundo, tiene una pregunta científica clara que admite una réplica
+lente de la Clase~6 permite unir ambos cursos. Segundo, tiene una pregunta científica clara que admite una réplica
 honesta en hardware modesto, porque el modelo cabe en seis líneas. Tercero, se vincula con mi tesis doctoral
 (evaluación de la inestabilidad espinal con IA sobre tomografías y radiografías), donde la elección entre CNN,
 transformers y modelos híbridos es una decisión de diseño concreta y los conjuntos de datos son chicos.
@@ -303,8 +383,9 @@ audio. Su eficiencia de datos lo hace atractivo cuando no hay millones de ejempl
 \textbf{Conocimientos previos necesarios.} Convolución 2D y campo receptivo, convoluciones depthwise y pointwise
 (MobileNet), BatchNorm, conexiones residuales, GELU, AdamW y programas de tasa de aprendizaje, técnicas de
 aumentación (RandAugment, mixup, CutMix) y, para entender la motivación, el mecanismo de autoatención y el ViT.
-De este curso fueron necesarias las unidades 3 (retropropagación y optimización) y 4 (convolución, SGD y
-arquitecturas); la Unidad~1 fue clave para criticar la metodología (validación y test).
+De este curso fueron necesarias las Clases~3 y~4 (perceptrón, retropropagación y descenso por gradiente) y la Clase~6
+(convolución, \emph{padding}, \emph{stride}, \emph{pooling} y arquitecturas); las Clases~1 y~5 fueron clave para criticar la
+metodología (generalización, validación, test y métricas).
 
 \textbf{Implicancias éticas.}
 \begin{itemize}
@@ -320,35 +401,104 @@ arquitecturas); la Unidad~1 fue clave para criticar la metodología (validación
   vigilancia masiva.
 \end{itemize}
 
+\subsection*{Proyección a mi proyecto de tesis}
+\addcontentsline{toc}{subsection}{Proyección a mi proyecto de tesis}
+Mi proyecto doctoral, \emph{Inteligencia Artificial para la Evaluación de Inestabilidad Espinal}, tiene tres ejes: la
+segmentación de vértebras en tomografía computada (TC), la automatización del puntaje SINS \citep{fisher} y la
+construcción de modelos tridimensionales para simulación por elementos finitos. Este trabajo aporta a los tres:
+\begin{enumerate}
+  \item \emph{Segmentación vertebral.} Las arquitecturas de referencia son U-Net \citep{unet} y sus variantes híbridas
+  con transformers, como TransUNet \citep{transunet}, evaluadas sobre el conjunto público VerSe \citep{verse}. El
+  ConvMixer ofrece una alternativa intermedia: el contexto global de un transformer con el sesgo inductivo y la
+  eficiencia de datos de una convolución. Su resolución interna constante, que en clasificación es un costo, en
+  segmentación es una ventaja, porque evita perder detalle en los bordes del hueso. La ec.~\eqref{eq:rf} permite
+  dimensionarlo: para un corte de TC de $512\times512$ con parches $p=8$ y núcleo $k=9$, ocho bloques dan
+  $r_8=8\,[1+8\cdot8]=520$ píxeles, es decir, contexto de todo el corte, con una grilla interna de $64\times64$
+  posiciones; la ec.~\eqref{eq:macs} indica cuánto cuesta cada reducción de $p$.
+  \item \emph{Clasificación de estabilidad (SINS).} Las categorías clínicas (estable, potencialmente inestable,
+  inestable) están desbalanceadas. El análisis por clase de la Sección~\ref{sec:estadistica} (precisión,
+  sensibilidad y F1, Clase~5) y los intervalos de confianza son el protocolo de evaluación que voy a necesitar, porque
+  en ese contexto la exactitud global puede ser engañosa.
+  \item \emph{Pocos datos y reproducibilidad.} Los conjuntos médicos tienen cientos de pacientes, no millones de
+  imágenes. La comparación de la réplica muestra que el sesgo inductivo adecuado vale más que la cantidad de
+  parámetros, y la crítica metodológica al artículo (una semilla, test usado para ajustar) se traduce en reglas
+  concretas para la tesis: validación separada por paciente, varias semillas e intervalos de confianza.
+\end{enumerate}
+
 \textbf{Ventajas y limitaciones frente a otros algoritmos.} La réplica ordena con claridad los algoritmos del
-programa. Los modelos lineales (U2) no superan el \pct{\accLineal} porque una frontera lineal sobre píxeles no
-captura la estructura de las clases. La ELM (U5) mejora con más neuronas aleatorias y se entrena en minutos sin
-gradiente, pero sus rasgos aleatorios no aprovechan la geometría de la imagen. El MLP (U3) tiene 16 veces más
-parámetros que el ConvMixer y queda muy por debajo. Las CNN (U4) dominan porque incorporan localidad y pesos
+programa. Los modelos lineales (Clases~2 y~3) no superan el \pct{\accLineal} porque una frontera lineal sobre píxeles no
+captura la estructura de las clases. La ELM mejora con más neuronas aleatorias y se entrena en minutos sin
+gradiente, pero sus rasgos aleatorios no aprovechan la geometría de la imagen. El MLP (Clases~3 y~4) tiene 16 veces más
+parámetros que el ConvMixer y queda muy por debajo. Las CNN (Clase~6) dominan porque incorporan localidad y pesos
 compartidos. Entre ellas, el ConvMixer logra la misma exactitud que la ResNet con menos parámetros, pero es bastante
 más lento; esa parte de la conclusión del artículo se mantiene en mi réplica, no así su ventaja en exactitud. Y con el
 cómputo del artículo, el ConvMixer de 0,6\,M parámetros llega al \pct{\accKaggle}, muy por encima de cualquiera de los modelos
 clásicos.
 
+% =================================================================
+\section{Conclusiones generales}
+\begin{enumerate}
+  \item \textbf{Sobre la pregunta del artículo.} El ConvMixer demuestra que una red puramente convolucional, con
+  entrada en parches y diseño isotrópico, alcanza la exactitud de los modelos basados en atención con una arquitectura
+  mínima. La derivación del campo receptivo (ec.~\ref{eq:rf}) muestra el mecanismo: con $k=9$ y $p=2$ cada posición
+  ``ve'' toda la imagen desde el segundo bloque, igual que una capa de atención global. Sin embargo, el diseño
+  experimental del artículo no aísla el efecto de los parches de los demás factores; la respuesta a su título es
+  ``los parches ayudan mucho'', no ``son todo lo que hace falta''.
+  \item \textbf{Sobre la réplica.} Con la receta del artículo la réplica alcanzó \pct{\accKaggle} frente a \pct{95,21}
+  publicado; la diferencia no es estadísticamente significativa ($p=0{,}36$), por lo que la metodología es
+  reproducible con una GPU gratuita. A escala reducida se reprodujeron el efecto del parche y el costo
+  computacional (explicado por la ec.~\ref{eq:macs}); no se reprodujo el beneficio del núcleo grande, lo que
+  atribuyo a la falta de épocas.
+  \item \textbf{Sobre el aprendizaje automático en general.} Ordenar los modelos del programa sobre los mismos datos
+  muestra que el \emph{sesgo inductivo} adecuado (localidad y pesos compartidos) vale más que la cantidad de
+  parámetros, y que el cómputo y la receta de entrenamiento pueden pesar tanto como la arquitectura: la misma red ganó
+  12,8 puntos sólo con más épocas, más ancho y más aumentación.
+  \item \textbf{Sobre la metodología científica.} Una sola semilla, hiperparámetros elegidos con el test y
+  comparaciones contra números copiados de otros trabajos son debilidades del artículo que la réplica pudo
+  cuantificar (Sección~\ref{sec:estadistica}). Para mi línea de tesis, en imágenes médicas con pocos datos, la lección
+  es doble: el ConvMixer es una arquitectura candidata atractiva por su eficiencia de datos y su resolución interna
+  constante, y su evaluación debe hacerse con validación separada, varias semillas, intervalos de confianza y
+  métricas por clase.
+\end{enumerate}
+
+% ---------------- Referencias (APA 7, sólo obras citadas) ----------------
+\clearpage
 \renewcommand{\refname}{Referencias}
+\addcontentsline{toc}{section}{Referencias}
 \begin{thebibliography}{99}\small
-\setlength{\itemindent}{-1.5em}\setlength{\leftmargin}{1.5em}\setlength{\itemsep}{2pt}
+\setlength{\itemindent}{-1.27cm}\setlength{\leftmargin}{1.27cm}\setlength{\itemsep}{0.55em}
+\bibitem[Chen et~al.(2021)]{transunet} Chen, J., Lu, Y., Yu, Q., Luo, X., Adeli, E., Wang, Y., Lu, L., Yuille, A. L. y Zhou, Y. (2021). \emph{TransUNet: Transformers make strong encoders for medical image segmentation} [Preimpresión]. arXiv. \url{https://doi.org/10.48550/arXiv.2102.04306}
+\bibitem[Coates et~al.(2011)]{coates} Coates, A., Ng, A. y Lee, H. (2011). An analysis of single-layer networks in unsupervised feature learning. En \emph{Proceedings of the Fourteenth International Conference on Artificial Intelligence and Statistics} (pp. 215--223). PMLR.
 \bibitem[Ding et~al.(2022)]{replknet} Ding, X., Zhang, X., Han, J. y Ding, G. (2022). Scaling up your kernels to 31x31: Revisiting large kernel design in CNNs. En \emph{Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition} (pp. 11963--11975). \url{https://doi.org/10.48550/arXiv.2203.06717}
 \bibitem[Dosovitskiy et~al.(2021)]{vit} Dosovitskiy, A., Beyer, L., Kolesnikov, A., Weissenborn, D., Zhai, X., Unterthiner, T., Dehghani, M., Minderer, M., Heigold, G., Gelly, S., Uszkoreit, J. y Houlsby, N. (2021). An image is worth 16x16 words: Transformers for image recognition at scale. En \emph{International Conference on Learning Representations}. \url{https://doi.org/10.48550/arXiv.2010.11929}
+\bibitem[Fisher et~al.(2010)]{fisher} Fisher, C. G., DiPaola, C. P., Ryken, T. C., Bilsky, M. H., Shaffrey, C. I., Berven, S. H., Harrop, J. S., Fehlings, M. G., Boriani, S., Chou, D., Schmidt, M. H., Polly, D. W., Biagini, R., Burch, S., Dekutoski, M. B., Ganju, A., Gerszten, P. C., Gokaslan, Z. L., Groff, M. W., \ldots{} Fourney, D. R. (2010). A novel classification system for spinal instability in neoplastic disease: An evidence-based approach and expert consensus from the Spine Oncology Study Group. \emph{Spine, 35}(22), E1221--E1229. \url{https://doi.org/10.1097/BRS.0b013e3181e16ae2}
 \bibitem[Freund y Schapire(1999)]{freund} Freund, Y. y Schapire, R. E. (1999). Large margin classification using the perceptron algorithm. \emph{Machine Learning, 37}(3), 277--296.
+\bibitem[Goodfellow et~al.(2016)]{goodfellow} Goodfellow, I., Bengio, Y. y Courville, A. (2016). \emph{Deep learning}. MIT Press.
 \bibitem[He et~al.(2016)]{resnet} He, K., Zhang, X., Ren, S. y Sun, J. (2016). Deep residual learning for image recognition. En \emph{Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition} (pp. 770--778). \url{https://doi.org/10.1109/CVPR.2016.90}
+\bibitem[Hendrycks y Gimpel(2016)]{gelu} Hendrycks, D. y Gimpel, K. (2016). \emph{Gaussian error linear units (GELUs)} [Preimpresión]. arXiv. \url{https://doi.org/10.48550/arXiv.1606.08415}
+\bibitem[Howard et~al.(2017)]{mobilenet} Howard, A. G., Zhu, M., Chen, B., Kalenichenko, D., Wang, W., Weyand, T., Andreetto, M. y Adam, H. (2017). \emph{MobileNets: Efficient convolutional neural networks for mobile vision applications} [Preimpresión]. arXiv. \url{https://doi.org/10.48550/arXiv.1704.04861}
 \bibitem[Huang et~al.(2012)]{elmreg} Huang, G.-B., Zhou, H., Ding, X. y Zhang, R. (2012). Extreme learning machine for regression and multiclass classification. \emph{IEEE Transactions on Systems, Man, and Cybernetics, Part B, 42}(2), 513--529.
 \bibitem[Huang et~al.(2006)]{elm} Huang, G.-B., Zhu, Q.-Y. y Siew, C.-K. (2006). Extreme learning machine: Theory and applications. \emph{Neurocomputing, 70}(1--3), 489--501. \url{https://doi.org/10.1016/j.neucom.2005.12.126}
+\bibitem[Hubel y Wiesel(1962)]{hubel} Hubel, D. H. y Wiesel, T. N. (1962). Receptive fields, binocular interaction and functional architecture in the cat's visual cortex. \emph{The Journal of Physiology, 160}(1), 106--154. \url{https://doi.org/10.1113/jphysiol.1962.sp006837}
+\bibitem[Ioffe y Szegedy(2015)]{bn} Ioffe, S. y Szegedy, C. (2015). Batch normalization: Accelerating deep network training by reducing internal covariate shift. En \emph{Proceedings of the 32nd International Conference on Machine Learning} (pp. 448--456). PMLR.
 \bibitem[Kasun et~al.(2013)]{mlelm} Kasun, L. L. C., Zhou, H., Huang, G.-B. y Vong, C. M. (2013). Representational learning with ELMs for big data. \emph{IEEE Intelligent Systems, 28}(6), 31--34.
+\bibitem[Kingma y Ba(2015)]{adam} Kingma, D. P. y Ba, J. (2015). Adam: A method for stochastic optimization. En \emph{International Conference on Learning Representations}. \url{https://doi.org/10.48550/arXiv.1412.6980}
 \bibitem[Krizhevsky(2009)]{cifar} Krizhevsky, A. (2009). \emph{Learning multiple layers of features from tiny images} [Informe técnico]. University of Toronto. \url{https://www.cs.toronto.edu/~kriz/cifar-10.html}
+\bibitem[LeCun et~al.(1998)]{lecun} LeCun, Y., Bottou, L., Bengio, Y. y Haffner, P. (1998). Gradient-based learning applied to document recognition. \emph{Proceedings of the IEEE, 86}(11), 2278--2324. \url{https://doi.org/10.1109/5.726791}
 \bibitem[Liu et~al.(2021)]{swin} Liu, Z., Lin, Y., Cao, Y., Hu, H., Wei, Y., Zhang, Z., Lin, S. y Guo, B. (2021). Swin Transformer: Hierarchical vision transformer using shifted windows. En \emph{Proceedings of the IEEE/CVF International Conference on Computer Vision} (pp. 10012--10022). \url{https://doi.org/10.48550/arXiv.2103.14030}
 \bibitem[Liu et~al.(2022)]{convnext} Liu, Z., Mao, H., Wu, C.-Y., Feichtenhofer, C., Darrell, T. y Xie, S. (2022). A ConvNet for the 2020s. En \emph{Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition} (pp. 11976--11986). \url{https://doi.org/10.48550/arXiv.2201.03545}
 \bibitem[Loshchilov y Hutter(2019)]{adamw} Loshchilov, I. y Hutter, F. (2019). Decoupled weight decay regularization. En \emph{International Conference on Learning Representations}. \url{https://doi.org/10.48550/arXiv.1711.05101}
+\bibitem[Luo et~al.(2016)]{luo} Luo, W., Li, Y., Urtasun, R. y Zemel, R. (2016). Understanding the effective receptive field in deep convolutional neural networks. \emph{Advances in Neural Information Processing Systems, 29}, 4898--4906.
+\bibitem[Ronneberger et~al.(2015)]{unet} Ronneberger, O., Fischer, P. y Brox, T. (2015). U-Net: Convolutional networks for biomedical image segmentation. En N. Navab, J. Hornegger, W. M. Wells y A. F. Frangi (Eds.), \emph{Medical Image Computing and Computer-Assisted Intervention -- MICCAI 2015} (pp. 234--241). Springer. \url{https://doi.org/10.1007/978-3-319-24574-4_28}
 \bibitem[Sandler et~al.(2019)]{sandler} Sandler, M., Baccash, J., Zhmoginov, A. y Howard, A. (2019). Non-discriminative data or weak model? On the relative importance of data and model resolution. En \emph{Proceedings of the IEEE/CVF International Conference on Computer Vision Workshops}.
+\bibitem[Sekuboyina et~al.(2021)]{verse} Sekuboyina, A., Husseini, M. E., Bayat, A., Löffler, M., Liebl, H., Li, H., Tetteh, G., Kukačka, J., Payer, C., Štern, D., Urschler, M., Chen, M., Cheng, D., Lessmann, N., Hu, Y., Wang, T., Yang, D., Xu, D., Ambellan, F., \ldots{} Kirschke, J. S. (2021). VerSe: A vertebrae labelling and segmentation benchmark for multi-detector CT images. \emph{Medical Image Analysis, 73}, Artículo 102166. \url{https://doi.org/10.1016/j.media.2021.102166}
+\bibitem[Smith y Topin(2019)]{smith} Smith, L. N. y Topin, N. (2019). Super-convergence: Very fast training of neural networks using large learning rates. En \emph{Artificial Intelligence and Machine Learning for Multi-Domain Operations Applications} (Vol. 11006, pp. 369--386). SPIE.
 \bibitem[Tolstikhin et~al.(2021)]{mixer} Tolstikhin, I., Houlsby, N., Kolesnikov, A., Beyer, L., Zhai, X., Unterthiner, T., Yung, J., Steiner, A., Keysers, D., Uszkoreit, J., Lucic, M. y Dosovitskiy, A. (2021). MLP-Mixer: An all-MLP architecture for vision. \emph{Advances in Neural Information Processing Systems, 34}, 24261--24272. \url{https://doi.org/10.48550/arXiv.2105.01601}
 \bibitem[Touvron, Bojanowski et~al.(2021)]{resmlp} Touvron, H., Bojanowski, P., Caron, M., Cord, M., El-Nouby, A., Grave, E., Joulin, A., Synnaeve, G., Verbeek, J. y Jégou, H. (2021). \emph{ResMLP: Feedforward networks for image classification with data-efficient training} [Preimpresión]. arXiv. \url{https://doi.org/10.48550/arXiv.2105.03404}
 \bibitem[Touvron, Cord et~al.(2021)]{deit} Touvron, H., Cord, M., Douze, M., Massa, F., Sablayrolles, A. y Jégou, H. (2021). Training data-efficient image transformers \& distillation through attention. En \emph{Proceedings of the 38th International Conference on Machine Learning} (pp. 10347--10357). PMLR. \url{https://doi.org/10.48550/arXiv.2012.12877}
 \bibitem[Trockman y Kolter(2023)]{convmixer} Trockman, A. y Kolter, J. Z. (2023). Patches are all you need? \emph{Transactions on Machine Learning Research}. \url{https://doi.org/10.48550/arXiv.2201.09792}
+\bibitem[Yun et~al.(2019)]{cutmix} Yun, S., Han, D., Oh, S. J., Chun, S., Choe, J. y Yoo, Y. (2019). CutMix: Regularization strategy to train strong classifiers with localizable features. En \emph{Proceedings of the IEEE/CVF International Conference on Computer Vision} (pp. 6023--6032).
+\bibitem[Zhang et~al.(2018)]{mixup} Zhang, H., Cisse, M., Dauphin, Y. N. y Lopez-Paz, D. (2018). mixup: Beyond empirical risk minimization. En \emph{International Conference on Learning Representations}. \url{https://doi.org/10.48550/arXiv.1710.09412}
 \end{thebibliography}
 
 \end{document}

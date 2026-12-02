@@ -28,7 +28,7 @@ para que el descenso por gradiente converja) y aumentación de datos (escalado y
 en GPU, además, RandAugment, ColorJitter y \emph{random erasing}). Las etiquetas entran como índices de clase a la
 entropía cruzada, que internamente equivale a la codificación \emph{one-hot} con salida \emph{softmax}.
 
-\textbf{Partición y protocolo (Unidad~1).} En CPU separé 45\,000 imágenes para entrenar y 5\,000 para validar, y miré
+\textbf{Partición y protocolo.} En CPU separé 45\,000 imágenes para entrenar y 5\,000 para validar, y miré
 el test una sola vez, al final; los modelos clásicos eligieron su regularización por validación cruzada de 5 pliegues
 (seudoinversa) o por el conjunto de validación (ELM). En GPU seguí el protocolo del repositorio oficial, que entrena con
 las 50\,000 y mide el test en cada época; para no elegir la época por el test, \emph{informo siempre la última}, nunca
@@ -37,7 +37,7 @@ y en el notebook \texttt{notebooks/replica\_convmixer.ipynb}.
 
 % -----------------------------------------------------------------
 \subsection{Resultado principal: con el cómputo del artículo, la réplica iguala el valor publicado}
-\input{../presentacion/tabla_cpu_gpu.tex}
+\input{tabla_cpu_gpu.tex}
 
 \begin{figure}[h]
 \caption{De la CPU a la receta del artículo: qué cambió en cada paso y cuánto subió la exactitud}
@@ -96,7 +96,7 @@ triangular del repositorio oficial (eje derecho). Elaboración propia.}
 entrenamiento con la de validación: la de entrenamiento casi siempre baja (o, en exactitud, sube), y lo que importa es
 si la de validación la acompaña. La Figura~\ref{fig:ajuste} pone tres casos lado a lado:
 \begin{itemize}
-  \item \emph{MLP (U3): sobreajuste.} A partir de la época 6 las curvas se separan y al final hay \brechaMLP{} puntos
+  \item \emph{MLP: sobreajuste.} A partir de la época 6 las curvas se separan y al final hay \brechaMLP{} puntos
   entre entrenamiento (\pct{\entrMLP}) y validación (\pct{\valMLP}). Con 3,7 millones de parámetros y sin ningún
   supuesto sobre la estructura de la imagen, la red memoriza el conjunto de entrenamiento. Aquí habría servido la
   \emph{parada temprana} que vimos en clase: cortar cuando el error de validación deja de mejorar.
@@ -134,22 +134,22 @@ Elaboración propia a partir de \texttt{results/*.json}.}
 % -----------------------------------------------------------------
 \subsection{Análisis de las ablaciones y del costo (escala reducida)}
 \begin{table}[h]\small
-\caption{Réplica en CIFAR-10 a escala reducida: exactitud de test de los modelos de las cinco unidades}
+\caption{Réplica en CIFAR-10 a escala reducida: exactitud de test de todos los modelos}
 \label{tab:replica}
 \centering
 \resizebox{\textwidth}{!}{\begin{tabular}{llrrrr}
 \toprule
-Unidad & Modelo & Parámetros & Test (\%) & Img/s (CPU) & Entrenamiento\\
+Cursada & Modelo & Parámetros & Test (\%) & Img/s (CPU) & Entrenamiento\\
 \midrule
-U4 & \textbf{ConvMixer-128/8}, $k=9$, $p=2$ & \paramsCMnueve & \textbf{\accCMnueve} & \tputCMnueve & \minCMnueve\ min\\
-U4 & ConvMixer-128/8, $k=3$, $p=2$ & \paramsCMtres & \accCMtres & \tputCMtres & \minCMtres\ min\\
-U4 & ConvMixer-128/8, $k=9$, $p=4$ & \paramsCMpcuatro & \accCMpcuatro & \tputCMpcuatro & \minCMpcuatro\ min\\
-U4 & ResNet (32-64-128), misma receta & \paramsResNet & \accResNet & \tputResNet & \minResNet\ min\\
-U3 & MLP 3072-1024-512-10 (AdamW) & \paramsMLP & \accMLP & \tputMLP & --\\
-U5 & ELM ($L=\LELM$, $\lambda$ por validación) & \paramsELM & \accELM & -- & --\\
-U5 & ML-ELM (1000-1000 + ELM 3000) & -- & \accMLELM & -- & --\\
-U2 & Seudoinversa ($\lambda=\lamCV$ por CV) & 30\,730 & \accLineal & -- & --\\
-U2 & Perceptrón simple multiclase (promediado) & 30\,730 & \accPerceptron & -- & --\\
+Clase 6 & \textbf{ConvMixer-128/8}, $k=9$, $p=2$ & \paramsCMnueve & \textbf{\accCMnueve} & \tputCMnueve & \minCMnueve\ min\\
+Clase 6 & ConvMixer-128/8, $k=3$, $p=2$ & \paramsCMtres & \accCMtres & \tputCMtres & \minCMtres\ min\\
+Clase 6 & ConvMixer-128/8, $k=9$, $p=4$ & \paramsCMpcuatro & \accCMpcuatro & \tputCMpcuatro & \minCMpcuatro\ min\\
+Clase 6 & ResNet (32-64-128), misma receta & \paramsResNet & \accResNet & \tputResNet & \minResNet\ min\\
+Clases 3--4 & MLP 3072-1024-512-10 (AdamW) & \paramsMLP & \accMLP & \tputMLP & --\\
+Complem. & ELM ($L=\LELM$, $\lambda$ por validación) & \paramsELM & \accELM & -- & --\\
+Complem. & ML-ELM (1000-1000 + ELM 3000) & -- & \accMLELM & -- & --\\
+Clases 2--3 & Seudoinversa ($\lambda=\lamCV$ por CV) & 30\,730 & \accLineal & -- & --\\
+Clases 2--3 & Perceptrón simple multiclase (promediado) & 30\,730 & \accPerceptron & -- & --\\
 \midrule
  & \emph{Artículo: ConvMixer-256/8, $k=9$, $p=2$, 200 ép., GPU} & 709\,k & 95,00 & -- & --\\
 \bottomrule
@@ -212,14 +212,24 @@ sólo el \pct{62} de los gatos. Las confusiones se concentran en pares visualmen
 (\pct{7}). Son errores ``razonables'': a $32\times32$ píxeles, la forma general de un gato y un perro es casi la misma,
 y lo que los distingue (orejas, hocico) ocupa muy pocos píxeles. Que la rana atraiga errores de varias clases sugiere
 que el modelo usa mucho el color y la textura del fondo (verde, tierra), un sesgo conocido de las CNN. Como CIFAR-10
-está balanceado (1\,000 imágenes de prueba por clase), la exactitud es una métrica adecuada y no hace falta recurrir a
-precisión, exhaustividad o F1; en un problema desbalanceado, como muchos de imágenes médicas, sí haría falta.
+está balanceado (1\,000 imágenes de prueba por clase), la exactitud es una métrica adecuada; aun así, en la Sección~\ref{sec:estadistica} calculo precisión, sensibilidad y
+F1 por clase, porque muestran asimetrías que la exactitud oculta y porque en un problema desbalanceado, como muchos de
+imágenes médicas, serían indispensables.
 
 \textbf{Qué aprende la capa de parches.} La convolución de embebido es la única que ve píxeles. Sus filtros
 (Figura~\ref{fig:confusion}, derecha) son bordes orientados y manchas de color, los mismos que describen los autores
 en su Apéndice~C y que aparecen en la primera capa de casi cualquier CNN. Esto conecta con la consigna sobre
 ``selección de características'': el modelo no recibe rasgos diseñados a mano; los \emph{aprende} a partir de la
-entropía cruzada.
+entropía cruzada. Son, además, el equivalente artificial de las neuronas simples de la corteza visual que responden a
+bordes orientados \citep{hubel}, el origen biológico de las CNN que se presentó en la Clase~6.
+
+\begin{aclaracion}[Relación con la Clase~1: agrupamiento de parches]
+Que el embebido aprenda filtros de borde y color no es exclusivo del entrenamiento supervisado. \citet{coates}
+mostraron que aplicando k-means (el algoritmo de agrupamiento de la Clase~1) a parches de imágenes de CIFAR-10 se
+obtienen centroides muy parecidos a estos filtros, y que usarlos como primera capa de un clasificador lineal alcanza
+cerca de \pct{80} de exactitud. Es decir, gran parte de lo que hace la capa de parches del ConvMixer es encontrar
+``prototipos'' de parches, una idea que puede entenderse con las herramientas no supervisadas del inicio del curso.
+\end{aclaracion}
 
 \begin{figure}[h]
 \caption{Matriz de confusión del ConvMixer-128/8 y filtros aprendidos por la capa de parches}
@@ -231,29 +241,31 @@ entropía cruzada.
 del ConvMixer con $p=4$. Elaboración propia.}
 \end{figure}
 
+\input{estadistica.tex}
+
 % -----------------------------------------------------------------
-\subsection{Análisis de los modelos del programa del curso}
+\subsection{Análisis de los modelos de la cursada}
 El orden de exactitud reproduce el recorrido del curso: perceptrón (\pct{\accPerceptron}) $\approx$ seudoinversa
 (\pct{\accLineal}) $<$ ML-ELM (\pct{\accMLELM}) $<$ ELM (\pct{\accELM}) $<$ MLP (\pct{\accMLP}) $\ll$ CNN
 (\pct{\accResNet}--\pct{\accCMtres}) (Figura~\ref{fig:barras}).
 \begin{itemize}
-  \item \emph{Modelos lineales (U2).} El perceptrón y la seudoinversa empatan porque comparten la misma limitación:
+  \item \emph{Modelos lineales (Clases~2 y~3).} El perceptrón y la seudoinversa empatan porque comparten la misma limitación:
   una frontera lineal sobre los 3\,072 píxeles. Es la versión en imágenes del problema XOR que vimos en clase: así
   como ninguna recta separa los casos de la compuerta XOR, ningún hiperplano en el espacio de píxeles separa ``gato'' de
   ``perro'', porque la clase depende de combinaciones no lineales de píxeles, no de su suma ponderada. La validación
   cruzada de 5 pliegues (Figura~\ref{fig:clasicos}, izquierda) eligió una regularización fuerte ($\lambda=\lamCV$):
   la exactitud mejora algo más de dos puntos al regularizar, señal de que el sistema está mal condicionado (píxeles vecinos
   casi colineales).
-  \item \emph{ELM (U5).} Agregar una capa oculta aleatoria con ReLU rompe la linealidad y suma 7 puntos. La exactitud
+  \item \emph{ELM.} Agregar una capa oculta aleatoria con ReLU rompe la linealidad y suma 7 puntos. La exactitud
   sube de forma monótona con el número de neuronas (Figura~\ref{fig:clasicos}, derecha) y casi no sobreajusta
   (\pct{51} en entrenamiento frente a \pct{47} en test con $L=3\,000$), porque $N=45\,000\gg L$: el límite fue la
   memoria, no el método. Pero sus rasgos aleatorios no aprovechan la estructura espacial. El ML-ELM quedó por debajo
   de la ELM simple: sus autoencoders comprimen los píxeles a 1\,000 dimensiones y pierden información útil para
   clasificar.
-  \item \emph{MLP (U3).} Aprender la capa oculta por retropropagación, en lugar de fijarla al azar, suma otros 10
+  \item \emph{MLP (Clases~3 y~4).} Aprender la capa oculta por retropropagación, en lugar de fijarla al azar, suma otros 10
   puntos, pero el MLP sobreajusta (Figura~\ref{fig:ajuste}) y, con 16 veces más parámetros que el ConvMixer, queda 25
   puntos abajo.
-  \item \emph{CNN (U4).} La convolución incorpora dos supuestos sobre las imágenes: \emph{localidad} (un píxel se
+  \item \emph{CNN (Clase~6).} La convolución incorpora dos supuestos sobre las imágenes: \emph{localidad} (un píxel se
   relaciona sobre todo con sus vecinos) y \emph{pesos compartidos} (el mismo detector sirve en cualquier posición). Es
   la mejor ilustración del \emph{sesgo inductivo}, el concepto sobre el que gira el artículo: los supuestos correctos
   valen más que los parámetros.
@@ -264,8 +276,7 @@ El orden de exactitud reproduce el recorrido del curso: perceptrón (\pct{\accPe
 \label{fig:barras}
 \centering
 \includegraphics[width=0.72\textwidth]{f_barras.png}
-\nota{Azul oscuro: modelo del artículo; naranja: línea de base ResNet; gris: ablaciones y modelos de las unidades 2,
-3 y 5. Promedio de 3 semillas en los modelos no convolucionales. Elaboración propia.}
+\nota{Azul oscuro: modelo del artículo; naranja: línea de base ResNet; gris: ablaciones, modelos de las Clases 2 a 4 y ELM. Promedio de 3 semillas en los modelos no convolucionales. Elaboración propia.}
 \end{figure}
 
 \begin{figure}[h]
@@ -305,8 +316,10 @@ Normalización de las entradas & Normalización por canal antes de entrenar, com
 Entrenamiento, validación y test; parada temprana & Partición 45\,000/5\,000/10\,000 y test usado una vez (CPU). La crítica principal al artículo: en CIFAR-10 eligió hiperparámetros mirando el test.\\
 Sobreajuste y subajuste & MLP con 18 puntos de brecha (sobreajuste); ConvMixer en CPU con 1,5 (subajuste por pocas épocas); aumentación de datos como regularizador (Figura~\ref{fig:ajuste}).\\
 Inicialización aleatoria y semillas & Una sola semilla en el artículo y en la réplica: diferencias de décimas no son concluyentes.\\
-Validación cruzada y regularización (U1, U2) & $\lambda$ de la seudoinversa elegido por 5 pliegues; \emph{weight decay} en AdamW.\\
-Convolución, pesos compartidos, CNN (U4) & Todo el ConvMixer: embebido de parches = convolución con paso igual al núcleo; \emph{depthwise} + \emph{pointwise} = convolución separable.\\
+Validación cruzada y regularización (Clases 1 y 2) & $\lambda$ de la seudoinversa elegido por 5 pliegues; \emph{weight decay} en AdamW.\\
+Métricas de clasificación (Clase 5) & Matriz de confusión, precisión, sensibilidad, F1 y macro-F1 por clase (Figura~\ref{fig:metricas}); intervalos de confianza para la exactitud (Figura~\ref{fig:ic}).\\
+Tamaño de salida, \emph{stride}, \emph{padding} y parámetros de una capa (Clase 6) & $H'=\lfloor(H-K+2P)/S\rfloor+1$ explica que el embebido reduzca a $n/p$ y que los bloques conserven la resolución; el conteo $c'(K^2c+1)$ lleva a la ec.~4 (Sección~\ref{sec:mat}).\\
+Convolución, pesos compartidos, CNN (Clase 6) & Todo el ConvMixer: embebido de parches = convolución con paso igual al núcleo; \emph{depthwise} + \emph{pointwise} = convolución separable.\\
 \bottomrule
 \end{tabularx}
 \end{table}

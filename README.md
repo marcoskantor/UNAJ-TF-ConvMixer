@@ -16,14 +16,16 @@ Consigna del trabajo: [`consigna/Consigna_TF_Aprendizaje_Automatico_UNAJ.pdf`](c
 | Artículo científico seleccionado | [`paper/Trockman_Kolter_2023_Patches_Are_All_You_Need.pdf`](paper/Trockman_Kolter_2023_Patches_Are_All_You_Need.pdf) (versión enviada a ICLR 2022; publicado en TMLR 2023) |
 | Presentación para la exposición oral (Beamer, estética UNAJ) | [`presentacion/TF_presentacion.pdf`](presentacion/TF_presentacion.pdf) (fuente `.tex`) |
 | Código de la réplica (notebook) | [`notebooks/replica_convmixer.ipynb`](notebooks/replica_convmixer.ipynb) (ejecutado) |
-| Informe escrito del análisis crítico (APA 7), con el análisis de la réplica en el cuerpo | [`informe/TF_informe.pdf`](informe/TF_informe.pdf) (fuente `TF_informe.tex` + `replica.tex`) |
+| Informe escrito del análisis crítico (APA 7), con el análisis de la réplica en el cuerpo | [`informe/TF_informe.pdf`](informe/TF_informe.pdf) (fuente `TF_informe.tex` y los `.tex` que incluye) |
+| Paper del trabajo (formato IEEE) | [`paper/Paper_TF_ConvMixer.pdf`](paper/Paper_TF_ConvMixer.pdf) (fuente `.tex`) |
 
 ## Datos
 
 **CIFAR-10** (Krizhevsky, 2009): 60 000 imágenes en color de 32×32, 10 clases.
 Página oficial: <https://www.cs.toronto.edu/~kriz/cifar-10.html> — archivo usado:
 <https://www.cs.toronto.edu/~kriz/cifar-10-python.tar.gz> (versión *python*, 170 MB).
-`src/datos.py` lo descarga solo en `data/` la primera vez (la carpeta no se sube al repositorio).
+`src/datos.py` lo descarga solo en `data/` la primera vez (la carpeta no se sube al repositorio): primero de la copia
+de Hugging Face `uoft-cs/cifar10` (las mismas imágenes, mucho más rápida en Colab) y, si falla, del archivo original.
 
 ## Resultados
 
@@ -67,6 +69,7 @@ python figuras_analisis.py         # figuras del análisis + presentacion/analis
 python construir_notebook.py       # regenera el notebook
 cd ../presentacion && latexmk -pdf TF_presentacion.tex
 cd ../informe && latexmk -pdf TF_informe.tex
+cd ../paper && latexmk -pdf Paper_TF_ConvMixer.tex
 ```
 
 Réplica en GPU (Google Colab, Entorno de ejecución → T4): subir `src/colab_receta_paper.py` y ejecutar
@@ -86,8 +89,8 @@ Si la sesión se corta, se vuelve a ejecutar el mismo comando y retoma desde la 
 
 ```
 consigna/       consigna del Trabajo Final (cátedra)
-paper/          artículo analizado
-informe/        informe escrito (APA 7): TF_informe.tex + replica.tex
+paper/          artículo analizado y paper del trabajo (IEEE)
+informe/        informe escrito (APA 7): TF_informe.tex y sus secciones (.tex)
 presentacion/   diapositivas (Beamer UNAJ) y números generados (resultados.tex, analisis.tex)
 figuras/        figuras del informe y la presentación (generadas por src/)
 notebooks/      notebook didáctico ejecutado

@@ -1,0 +1,310 @@
+% =================================================================
+\section{Fundamentos matemáticos del modelo}\label{sec:mat}
+Esta sección deriva, paso a paso, las propiedades del ConvMixer que el artículo enuncia sin demostrar y que después se
+ponen a prueba en la réplica; para la notación general sigo a \citet[caps.~6 y~9]{goodfellow}. La notación de las convoluciones es la de la Clase~6 (CNN): una imagen es un tensor
+$X\in\mathbb{R}^{c\times n\times n}$ ($c$ canales, $n\times n$ píxeles), un filtro es un núcleo $K\times K$, $S$ es el paso
+(\emph{stride}) y $P$ el relleno (\emph{padding}).
+
+% -----------------------------------------------------------------
+\subsection{Convolución discreta y tamaño de la salida}
+La convolución discreta (en rigor, correlación cruzada, que es lo que implementan las bibliotecas) de un mapa
+$F\in\mathbb{R}^{c\times H\times W}$ con un banco de $c'$ filtros $w\in\mathbb{R}^{c'\times c\times K\times K}$ y sesgos
+$b\in\mathbb{R}^{c'}$ es
+\begin{equation}\label{eq:conv}
+G_{o,i,j}=b_o+\sum_{q=1}^{c}\sum_{u=0}^{K-1}\sum_{v=0}^{K-1} w_{o,q,u,v}\,F_{q,\;Si+u-P,\;Sj+v-P},\qquad o=1,\dots,c'.
+\end{equation}
+El índice de fila de la entrada recorre $Si-P,\dots,Si-P+K-1$; para que la última ventana quepa en la imagen rellenada
+($H+2P$ filas) hace falta $S\,i_{\max}+K-1\le H+2P-1$, de donde $i_{\max}=\lfloor (H+2P-K)/S\rfloor$ y, contando el
+índice $0$,
+\begin{equation}\label{eq:salida}
+H'=\left\lfloor\frac{H-K+2P}{S}\right\rfloor+1,
+\end{equation}
+que es la fórmula vista en la Clase~6 (por ejemplo, $7\times7$ con $K=3$, $S=2$, $P=1$ da $H'=4$). Cada filtro tiene
+$K^2c$ pesos y un sesgo, de modo que la capa tiene $c'(K^2c+1)$ parámetros (en la clase: $128\cdot3\cdot3\cdot3+128=3\,584$).
+
+\textbf{Aplicación al ConvMixer.} (i) En el embebido, $K=S=p$ y $P=0$: $H'=\lfloor (n-p)/p\rfloor+1=n/p$ si $p$
+divide a $n$. Con CIFAR-10 ($n=32$) y $p=2$ la resolución interna es $16\times16$; con $p=4$, $8\times8$.
+(ii) En la convolución depthwise, $S=1$ y relleno ``\emph{same}'' $P=(k-1)/2$ ($k$ impar): $H'=H-k+(k-1)+1=H$. Por eso
+la resolución no cambia en ningún bloque: la isotropía es una consecuencia directa de la ec.~\eqref{eq:salida}.
+
+% -----------------------------------------------------------------
+\subsection{El embebido de parches es una proyección lineal de parches}\label{sec:mat-parches}
+\textbf{Proposición 1.} Si $K=S=p$ y $P=0$, la salida de la convolución en la posición $(a,b)$ depende únicamente del
+parche $X_{:,\,pa:pa+p,\;pb:pb+p}$, y existe una matriz $E\in\mathbb{R}^{h\times cp^2}$ tal que
+$z_{:,a,b}=E\,\mathrm{vec}(X_{:,\,pa:pa+p,\;pb:pb+p})+b$.
+
+\emph{Demostración.} Sustituyendo $S=K=p$ y $P=0$ en \eqref{eq:conv}, la fila de entrada es $pa+u$ con
+$u\in\{0,\dots,p-1\}$, es decir, el intervalo $[pa,\,pa+p)$; ídem para las columnas. Para $a\neq a'$ los intervalos
+$[pa,pa+p)$ y $[pa',pa'+p)$ son disjuntos, por lo que cada píxel pertenece a exactamente un parche (los parches
+particionan la imagen). Definiendo $\boldsymbol x_{(a,b)}=\mathrm{vec}(X_{:,\,pa:pa+p,\;pb:pb+p})\in\mathbb{R}^{cp^2}$ y
+$E_{o,\,(q,u,v)}=w_{o,q,u,v}$, la suma triple de \eqref{eq:conv} es el producto escalar de la fila $o$ de $E$ con
+$\boldsymbol x_{(a,b)}$. Luego $z_{:,a,b}=E\boldsymbol x_{(a,b)}+b$. $\square$
+
+Ésta es exactamente la ``proyección lineal de parches aplanados'' del ViT \citep{vit}. La diferencia es de
+representación: el ViT ordena los $(n/p)^2$ vectores en una secuencia y debe agregarles un \emph{embedding} de
+posición; el ConvMixer los mantiene en un tensor $h\times\frac np\times\frac np$, de modo que la posición está implícita
+y las convoluciones siguientes pueden usar la vecindad (Figura~\ref{fig:parches}).
+
+\input{fig_parches.tex}
+
+% -----------------------------------------------------------------
+\subsection{Convolución separable: depthwise más pointwise}
+Sea $z\in\mathbb{R}^{h\times m\times m}$ ($m=n/p$). La convolución \emph{depthwise} usa un filtro por canal y no mezcla
+canales; la \emph{pointwise} es una convolución $1\times1$, es decir, una capa densa aplicada en cada posición:
+\begin{align}
+\big(\mathrm{DW}(z)\big)_{q,i,j}&=b_q+\sum_{u,v} w^{\mathrm{dw}}_{q,u,v}\;z_{q,\,i+u-\frac{k-1}{2},\,j+v-\frac{k-1}{2}}, &&q=1,\dots,h, \label{eq:dw}\\
+\big(\mathrm{PW}(z)\big)_{o,i,j}&=b_o+\sum_{q=1}^{h} W^{\mathrm{pw}}_{o,q}\;z_{q,i,j}, &&o=1,\dots,h. \label{eq:pw}
+\end{align}
+\textbf{Costo.} Una convolución estándar $h\to h$ de núcleo $k$ tiene $h^2k^2$ pesos y realiza $m^2h^2k^2$
+multiplicaciones-acumulaciones (MAC). La separable tiene $hk^2+h^2$ pesos y $m^2(hk^2+h^2)$ MAC. El cociente es
+\begin{equation}\label{eq:rho}
+\rho(k,h)=\frac{m^2(hk^2+h^2)}{m^2h^2k^2}=\frac{hk^2}{h^2k^2}+\frac{h^2}{h^2k^2}=\frac{1}{h}+\frac{1}{k^2}.
+\end{equation}
+Con $h=256$ y $k=9$, $\rho=0{,}0039+0{,}0123=0{,}016$: la separable cuesta 61 veces menos. Esto es lo que permite usar
+núcleos $9\times9$ sin que el número de parámetros explote (Figura~\ref{fig:separable}). La factorización impone una
+restricción: el operador separable tiene la forma $W^{\mathrm{pw}}\cdot\mathrm{diag}(w^{\mathrm{dw}}_1,\dots,w^{\mathrm{dw}}_h)$,
+un subconjunto de rango estructurado de todas las convoluciones posibles; el modelo pierde expresividad por capa y
+la recupera con profundidad.
+
+\input{fig_separable.tex}
+
+% -----------------------------------------------------------------
+\subsection{Conteo de parámetros: derivación de la ecuación 4 del artículo}
+Contamos por bloque, recordando que BatchNorm tiene dos parámetros entrenables por canal ($\gamma$, $\beta$):
+\begin{align*}
+\text{Embebido:}\quad & \underbrace{h\,c\,p^2}_{\text{pesos}}+\underbrace{h}_{\text{sesgos}}+\underbrace{2h}_{\text{BN}}=h\,(cp^2+3),\\
+\text{Depthwise (por bloque):}\quad & h\,k^2+h+2h=h\,(k^2+3),\\
+\text{Pointwise (por bloque):}\quad & h\,h+h+2h=h\,(h+3),\\
+\text{Clasificador:}\quad & h\,n_{\text{cl}}+n_{\text{cl}}.
+\end{align*}
+Sumando $d$ bloques,
+\begin{equation}\label{eq:params}
+\begin{aligned}\#\theta&=h(cp^2+3)+d\,h\,(k^2+3)+d\,h\,(h+3)+h\,n_{\text{cl}}+n_{\text{cl}}\\
+&=h\big[d\,(k^2+h+6)+cp^2+n_{\text{cl}}+3\big]+n_{\text{cl}},\end{aligned}
+\end{equation}
+que es la ec.~4 del artículo. \emph{Verificación numérica} (ConvMixer-256/8, $k=5$, $p=2$, $c=3$, $n_{\text{cl}}=10$):
+$256\,[8\,(25+256+6)+12+10+3]+10=256\cdot2\,321+10=594\,186$, idéntico al valor que informa PyTorch en la réplica
+(Tabla~\ref{tab:cpugpu}). Para ConvMixer-128/8, $k=9$, $p=2$: $128\,[8\cdot215+25]+10=223\,370$. El término dominante
+es $dh^2$ (pointwise): con $h=256$ representa el \pct{89} de los parámetros, mientras que los núcleos grandes ($dhk^2$)
+son baratos en parámetros. Sin embargo, como se ve a continuación, no son baratos en tiempo.
+
+% -----------------------------------------------------------------
+\subsection{Costo computacional y por qué el ConvMixer es lento}
+A partir de \eqref{eq:dw}--\eqref{eq:pw}, el número de MAC por imagen es
+\begin{equation}\label{eq:macs}
+\mathrm{MAC}=\underbrace{m^2\,h\,cp^2}_{\text{embebido}}+d\,m^2\big(\underbrace{hk^2}_{\text{depthwise}}+\underbrace{h^2}_{\text{pointwise}}\big)+hn_{\text{cl}},
+\qquad m=\frac{n}{p}.
+\end{equation}
+Dos consecuencias explican los resultados de la réplica (Figura~\ref{fig:costo}): (i) el costo es proporcional a
+$m^2=n^2/p^2$, de modo que pasar de $p=4$ a $p=2$ cuadruplica el cómputo (el modelo con $p=4$ fue 3,7 veces más rápido
+en CPU); (ii) la parte depthwise tiene muy pocos MAC por byte leído de memoria (intensidad aritmética $\approx k^2$
+frente a $\approx h$ de la pointwise), por lo que en la práctica está limitada por el ancho de banda de memoria y no por
+el cómputo: el tiempo real crece más de lo que sugiere \eqref{eq:macs}. Ésta es la razón de fondo del bajo
+\emph{throughput} que los autores reconocen.
+
+\begin{figure}[t]
+\caption{Parámetros y operaciones por componente para las configuraciones usadas en la réplica}
+\label{fig:costo}
+\centering
+\includegraphics[width=0.92\textwidth]{f_costo_componentes.pdf}
+\nota{Calculado con las ecuaciones \eqref{eq:params} y \eqref{eq:macs} para CIFAR-10 ($n=32$, $c=3$,
+$n_{\text{cl}}=10$); BatchNorm y activaciones no se cuentan como MAC. Los parámetros los domina la pointwise; los MAC
+dependen de $p$ a través de $m^2=(n/p)^2$. Elaboración propia.}
+\end{figure}
+
+% -----------------------------------------------------------------
+\subsection{Campo receptivo}
+\textbf{Proposición 2.} Con parche $p$ y $\ell$ bloques de núcleo depthwise $k$ (paso 1), una posición de $z_\ell$ depende
+de una ventana de la imagen de lado
+\begin{equation}\label{eq:rf}
+r_\ell=p\,\big[1+\ell\,(k-1)\big].
+\end{equation}
+\emph{Demostración por inducción.} \emph{Base}: por la Proposición~1, una posición de $z_0$ ve un parche de lado
+$r_0=p$. \emph{Paso}: supongamos que una posición de $z_{\ell-1}$ ve $r_{\ell-1}$ píxeles. La depthwise del bloque $\ell$
+combina $k$ posiciones consecutivas de $z_{\ell-1}$ (en cada eje), separadas entre sí por $p$ píxeles en la imagen
+(porque cada posición interna corresponde a un desplazamiento de $p$ píxeles). La unión de esas $k$ ventanas tiene
+lado $r_{\ell-1}+(k-1)p$. La pointwise actúa en una sola posición y la conexión residual suma un término con campo
+menor, así que ninguna de las dos lo agranda. Luego $r_\ell=r_{\ell-1}+(k-1)p$ y, sumando, $r_\ell=p+\ell(k-1)p$. $\square$
+
+Con $p=2$ y $k=9$, $r_1=18$ y $r_2=34>32$: \emph{a partir del segundo bloque, cada posición puede usar información de
+toda la imagen}, como la atención global de un ViT. Con $k=3$ hacen falta 8 bloques para llegar a $r_8=34$ (Figura~\ref{fig:rf}).
+Ésta es la justificación formal de los núcleos grandes. Una salvedad importante, que retomo en la discusión de las
+ablaciones: \eqref{eq:rf} es el campo receptivo \emph{teórico}; el \emph{efectivo} (la región que realmente influye en el
+gradiente) es aproximadamente gaussiano y crece como $\sqrt{\ell}$ \citep{luo}, y se ensancha con el entrenamiento, por lo
+que un modelo entrenado pocas épocas puede no aprovechar el núcleo grande.
+
+\begin{figure}[t]
+\caption{Campo receptivo teórico en función de la profundidad para distintos tamaños de núcleo}
+\label{fig:rf}
+\centering
+\includegraphics[width=0.62\textwidth]{f_campo_receptivo.pdf}
+\nota{Ecuación \eqref{eq:rf} con $p=2$. La línea roja marca el lado de la imagen: por encima, cada posición interna
+puede ``ver'' la imagen completa. Elaboración propia.}
+\end{figure}
+
+% -----------------------------------------------------------------
+\subsection{Activación GELU y normalización por lotes}
+\textbf{GELU.} Se define como la entrada ponderada por la probabilidad de que una normal estándar sea menor que ella
+\citep{gelu}:
+\begin{equation}
+\mathrm{GELU}(x)=x\,\Phi(x)=\frac{x}{2}\Big[1+\mathrm{erf}\Big(\frac{x}{\sqrt2}\Big)\Big],\qquad
+\frac{d}{dx}\mathrm{GELU}(x)=\Phi(x)+x\,\varphi(x),
+\end{equation}
+donde $\varphi$ y $\Phi$ son la densidad y la distribución normal estándar. La derivada sale de la regla del producto y de
+$\Phi'=\varphi$. Para $x\to+\infty$, $\Phi\to1$ y $x\varphi\to0$, así que la derivada tiende a 1 (igual que la ReLU, sin
+saturación); para $x\to-\infty$ tiende a 0. A diferencia de la ReLU es suave en 0 y admite valores ligeramente
+negativos (mínimo $\approx-0{,}17$ en $x\approx-0{,}75$). La Figura~\ref{fig:act} contrasta las derivadas: la sigmoide
+tiene derivada máxima $\sigma'(0)=1/4$, de modo que $\ell$ capas multiplican el gradiente por a lo sumo $4^{-\ell}$; ése
+es el desvanecimiento del gradiente que vimos en clase y la razón por la que las capas ocultas modernas usan ReLU o GELU.
+
+\begin{figure}[t]
+\caption{Funciones de activación vistas en clase y GELU, con sus derivadas}
+\label{fig:act}
+\centering
+\includegraphics[width=0.9\textwidth]{f_activaciones.pdf}
+\nota{La derivada de la sigmoide nunca supera $0{,}25$ y la de tanh decae a cero fuera de $[-2,2]$; ReLU y GELU
+mantienen derivada cercana a 1 para entradas positivas. Elaboración propia.}
+\end{figure}
+
+\textbf{BatchNorm.} Para cada canal $q$ y un lote $\mathcal B$ (promediando sobre ejemplos y posiciones),
+\begin{equation}
+\mu_q=\frac{1}{|\mathcal B|m^2}\sum_{b,i,j}z_{b,q,i,j},\quad
+\sigma_q^2=\frac{1}{|\mathcal B|m^2}\sum_{b,i,j}(z_{b,q,i,j}-\mu_q)^2,\quad
+\mathrm{BN}(z)_{b,q,i,j}=\gamma_q\frac{z_{b,q,i,j}-\mu_q}{\sqrt{\sigma_q^2+\epsilon}}+\beta_q.
+\end{equation}
+Es la misma idea que normalizar las entradas (dividir por 255 en MNIST), pero aplicada a cada capa durante el
+entrenamiento \citep{bn}. En inferencia se usan medias móviles de $\mu_q$ y $\sigma^2_q$, por lo que BN se vuelve una
+transformación afín que puede fusionarse con la convolución previa. El artículo coloca BN \emph{después} de la
+activación, un orden poco habitual que los autores no justifican.
+
+% -----------------------------------------------------------------
+\subsection{Salida softmax, entropía cruzada y su gradiente}
+Sea $\boldsymbol s=W\bar{\boldsymbol z}+\boldsymbol b\in\mathbb{R}^{K}$ el vector de puntajes (\emph{logits}) del
+clasificador, con $\bar{\boldsymbol z}$ el promedio global. La capa softmax y la entropía cruzada contra una etiqueta
+$\boldsymbol y$ (\emph{one-hot} o suave, con $\sum_k y_k=1$) son
+\begin{equation}
+\hat y_k=\frac{e^{s_k}}{\sum_{j=1}^{K}e^{s_j}},\qquad L(\boldsymbol s,\boldsymbol y)=-\sum_{k=1}^{K}y_k\log\hat y_k
+=-\sum_k y_k s_k+\log\sum_j e^{s_j}.
+\end{equation}
+\textbf{Derivación del gradiente.} Derivando término a término respecto de $s_i$:
+\begin{equation}\label{eq:gradce}
+\frac{\partial L}{\partial s_i}=-y_i+\frac{e^{s_i}}{\sum_j e^{s_j}}=\hat y_i-y_i
+\quad\Longrightarrow\quad \nabla_{\boldsymbol s}L=\hat{\boldsymbol y}-\boldsymbol y,
+\end{equation}
+donde se usó $\sum_k y_k=1$ en el primer término. El resultado es notable por su simplicidad: el error que se
+retropropaga es la diferencia entre la probabilidad predicha y la etiqueta, el mismo ``error'' $\delta=\hat y-y$ del
+perceptrón y de la regresión logística vistos en clase. Además, $\nabla_{\boldsymbol s}L$ está acotado
+($\|\hat{\boldsymbol y}-\boldsymbol y\|_1\le2$), lo que evita gradientes explosivos en la última capa. Hacia atrás,
+$\partial L/\partial W=(\hat{\boldsymbol y}-\boldsymbol y)\,\bar{\boldsymbol z}^\top$ y
+$\partial L/\partial\bar{\boldsymbol z}=W^\top(\hat{\boldsymbol y}-\boldsymbol y)$.
+
+% -----------------------------------------------------------------
+\subsection{Conexión residual y flujo del gradiente}
+En el bloque, $z'_\ell=F(z_{\ell-1})+z_{\ell-1}$ con $F=\mathrm{BN}\circ\mathrm{GELU}\circ\mathrm{DW}$. Por la regla de la cadena,
+\begin{equation}
+\frac{\partial L}{\partial z_{\ell-1}}=\frac{\partial L}{\partial z'_\ell}\Big(I+\frac{\partial F}{\partial z_{\ell-1}}\Big)
+=\frac{\partial L}{\partial z'_\ell}+\frac{\partial L}{\partial z'_\ell}\frac{\partial F}{\partial z_{\ell-1}}.
+\end{equation}
+El primer sumando llega intacto aunque $\partial F/\partial z$ sea pequeño: la identidad ofrece un ``atajo'' para el
+gradiente, que es la idea de ResNet \citep{resnet}. Sin el término $I$, el gradiente en la capa $\ell$ sería un producto
+de $d-\ell$ jacobianos y podría desvanecerse; con él, se expande en una suma de caminos de todas las longitudes. En el
+ConvMixer el atajo rodea sólo a la depthwise (la pointwise no tiene residual), un detalle de diseño que el artículo
+muestra que funciona pero no analiza.
+
+% -----------------------------------------------------------------
+\subsection{Optimización: AdamW y programa de tasa de aprendizaje}
+\textbf{Del descenso por gradiente a AdamW.} En clase vimos $\theta_{t+1}=\theta_t-\eta\nabla L(\theta_t)$. AdamW
+\citep{adam,adamw} agrega momento, escala adaptativa por parámetro y un decaimiento de pesos \emph{desacoplado}:
+\begin{align}
+\boldsymbol g_t&=\nabla_\theta L(\theta_t), &
+\boldsymbol m_t&=\beta_1\boldsymbol m_{t-1}+(1-\beta_1)\boldsymbol g_t, &
+\boldsymbol v_t&=\beta_2\boldsymbol v_{t-1}+(1-\beta_2)\boldsymbol g_t^{\odot2},\nonumber\\
+\hat{\boldsymbol m}_t&=\frac{\boldsymbol m_t}{1-\beta_1^t}, &
+\hat{\boldsymbol v}_t&=\frac{\boldsymbol v_t}{1-\beta_2^t}, &
+\theta_{t+1}&=\theta_t-\eta_t\Big(\frac{\hat{\boldsymbol m}_t}{\sqrt{\hat{\boldsymbol v}_t}+\epsilon}+\lambda\,\theta_t\Big).
+\end{align}
+\emph{Por qué la corrección de sesgo.} Con $\boldsymbol m_0=0$ y gradientes estacionarios de media $\boldsymbol g$,
+$\mathbb E[\boldsymbol m_t]=(1-\beta_1)\sum_{s=1}^{t}\beta_1^{t-s}\boldsymbol g=(1-\beta_1^t)\boldsymbol g$ (serie
+geométrica); dividir por $1-\beta_1^t$ elimina el sesgo hacia cero de los primeros pasos.
+\emph{Por qué ``desacoplado''.} Si la regularización $L_2$ se sumara a la pérdida, $\tilde L=L+\frac\lambda2\|\theta\|^2$,
+su gradiente $\lambda\theta$ entraría en $\boldsymbol g_t$ y sería dividido por $\sqrt{\hat{\boldsymbol v}_t}$: los
+parámetros con gradientes grandes quedarían menos regularizados. AdamW aplica $\lambda\theta_t$ fuera del cociente, de modo
+que todos los pesos decaen a la misma tasa relativa $\eta_t\lambda$. En el descenso por gradiente simple ambas
+formulaciones coinciden; en Adam no.
+
+\textbf{Programa triangular (one-cycle).} Con $T$ épocas y $t\in[0,T]$ medido en fracciones de época,
+\begin{equation}
+\eta(t)=\begin{cases}
+\eta_{\max}\,\dfrac{t}{2T/5}, & 0\le t\le \tfrac{2}{5}T,\\[6pt]
+\eta_{\max}\Big[1-\dfrac{19}{20}\,\dfrac{t-2T/5}{2T/5}\Big], & \tfrac25T<t\le\tfrac45T,\\[6pt]
+\dfrac{\eta_{\max}}{20}\,\dfrac{T-t}{T/5}, & \tfrac45T<t\le T,
+\end{cases}
+\end{equation}
+que es la interpolación lineal por tramos entre $(0,0)$, $(\frac25T,\eta_{\max})$, $(\frac45T,\frac{\eta_{\max}}{20})$ y
+$(T,0)$ del repositorio oficial \citep{smith}. El calentamiento inicial evita pasos grandes cuando las estadísticas de
+BatchNorm y de Adam todavía son inestables; el descenso final a cero reduce la varianza del ruido estocástico y permite
+asentarse en un mínimo, lo que explica la forma de la curva de la Figura~\ref{fig:lr}.
+
+% -----------------------------------------------------------------
+\subsection{Regularización por mezcla de ejemplos: mixup y CutMix}
+\textbf{Mixup} \citep{mixup} reemplaza cada par $(x_i,y_i)$ por una combinación convexa con otro ejemplo del lote:
+\begin{equation}
+\tilde x=\lambda x_i+(1-\lambda)x_j,\qquad \tilde{\boldsymbol y}=\lambda\boldsymbol y_i+(1-\lambda)\boldsymbol y_j,\qquad \lambda\sim\mathrm{Beta}(\alpha,\alpha).
+\end{equation}
+\textbf{CutMix} \citep{cutmix} pega un rectángulo $B$ de $x_j$ sobre $x_i$, $\tilde x=\mathbf 1_{\bar B}\odot x_i+\mathbf 1_B\odot x_j$,
+y fija $\lambda=1-|B|/n^2$ (la fracción de área que conserva $x_i$). En la receta del artículo $\alpha_{\text{mixup}}=0{,}8$ y
+$\alpha_{\text{CutMix}}=1$ (Figura~\ref{fig:mixup}).
+
+\textbf{Propiedad (linealidad de la pérdida en la etiqueta).} Como la entropía cruzada es lineal en $\boldsymbol y$,
+\begin{equation}
+L(\boldsymbol s,\tilde{\boldsymbol y})=-\sum_k\big[\lambda y_{i,k}+(1-\lambda)y_{j,k}\big]\log\hat y_k
+=\lambda\,L(\boldsymbol s,\boldsymbol y_i)+(1-\lambda)\,L(\boldsymbol s,\boldsymbol y_j),
+\end{equation}
+que es la forma en que se implementa (dos pérdidas ponderadas) y muestra que el modelo es entrenado a predecir
+\emph{probabilidades intermedias} en puntos intermedios. Desde la teoría del aprendizaje, ambos métodos minimizan un
+\emph{riesgo vecinal} $\hat R_\nu(f)=\frac1N\sum_i\mathbb E_{(\tilde x,\tilde y)\sim\nu(\cdot\mid x_i,y_i)}[L(f(\tilde x),\tilde y)]$
+en lugar del riesgo empírico $\frac1N\sum_iL(f(x_i),y_i)$: la distribución vecinal $\nu$ incorpora el supuesto de que la
+función a aprender varía linealmente entre ejemplos, lo que regulariza (reduce la brecha entrenamiento--test). Por
+eso, en la réplica de Kaggle, la exactitud de entrenamiento queda por debajo de la de test: se mide sobre ejemplos
+mezclados, más difíciles que los reales.
+
+\begin{figure}[t]
+\caption{Mixup y CutMix aplicados a dos imágenes reales de CIFAR-10 y etiquetas suaves resultantes}
+\label{fig:mixup}
+\centering
+\includegraphics[width=0.85\textwidth]{f_mixup.pdf}
+\nota{Imágenes del lote 1 de entrenamiento de CIFAR-10 (clases gato y perro). Abajo, la etiqueta $\tilde{\boldsymbol y}$ con
+la que se calcula la entropía cruzada. Elaboración propia.}
+\end{figure}
+
+% -----------------------------------------------------------------
+\subsection{Modelos lineales del programa: seudoinversa regularizada y ELM}
+Para la comparación con la regresión lineal de la Clase~2, el asociador lineal resuelve $\min_W\|XW-T\|_F^2+\lambda\|W\|_F^2$, con
+$X\in\mathbb{R}^{N\times D}$ (píxeles) y $T\in\{0,1\}^{N\times K}$ (\emph{one-hot}). Igualando el gradiente a cero,
+$2X^\top(XW-T)+2\lambda W=0\Rightarrow W=(X^\top X+\lambda I)^{-1}X^\top T$. Con la descomposición en valores singulares
+$X=U\Sigma V^\top$:
+\begin{equation}
+W=(V\Sigma^2V^\top+\lambda VV^\top)^{-1}V\Sigma U^\top T=V(\Sigma^2+\lambda I)^{-1}\Sigma\,U^\top T
+=V\,\mathrm{diag}\Big(\frac{\sigma_i}{\sigma_i^2+\lambda}\Big)U^\top T.
+\end{equation}
+Con $\lambda=0$ se recupera la seudoinversa $W=X^+T$, cuyos factores $1/\sigma_i$ amplifican las direcciones de varianza
+pequeña (ruido): el sistema está mal condicionado porque los píxeles vecinos son casi colineales. El factor
+$\sigma_i/(\sigma_i^2+\lambda)$ las atenúa (filtro de Tikhonov), y una sola SVD sirve para todos los $\lambda$ de la
+validación cruzada. La ELM \citep{elm} aplica la misma fórmula sobre $H=g(XA+\boldsymbol b)$, con $A$ aleatoria y fija:
+es un modelo lineal sobre rasgos no lineales aleatorios, lo que explica que supere al lineal pero no a la CNN.
+
+% -----------------------------------------------------------------
+\subsection{Incertidumbre de la exactitud de test}\label{sec:mat-ic}
+La exactitud sobre $n=10\,000$ imágenes independientes es un estimador $\hat a=\frac1n\sum_{i}\mathbf 1[\hat y_i=y_i]$ de una
+proporción binomial, con error estándar $\mathrm{EE}(\hat a)=\sqrt{\hat a(1-\hat a)/n}$. Para $\hat a=0{,}9548$,
+$\mathrm{EE}=\sqrt{0{,}9548\cdot0{,}0452/10^4}=0{,}0021$, es decir, $\pm0{,}41$ puntos al 95\,\%. Usamos el intervalo de
+Wilson, más preciso cerca de 0 o 1:
+\begin{equation}
+\mathrm{IC}_{95}=\frac{\hat a+\frac{z^2}{2n}\pm z\sqrt{\frac{\hat a(1-\hat a)}{n}+\frac{z^2}{4n^2}}}{1+\frac{z^2}{n}},\qquad z=1{,}96.
+\end{equation}
+Para comparar dos exactitudes medidas sobre el mismo conjunto de prueba, el contraste correcto es el de McNemar sobre
+las predicciones pareadas; como las predicciones del artículo no son públicas, uso la aproximación conservadora para
+muestras independientes, $z=(\hat a_1-\hat a_2)/\sqrt{\mathrm{EE}_1^2+\mathrm{EE}_2^2}$. Esto sólo cuantifica la
+variabilidad por \emph{muestreo del test}; la variabilidad por \emph{semilla} (inicialización, orden de los lotes,
+aumentación) se suma a ella y no puede estimarse con una sola corrida. Los resultados se presentan en la
+Sección~\ref{sec:estadistica}.

@@ -1,0 +1,73 @@
+% -----------------------------------------------------------------
+\subsection{Análisis estadístico: ¿qué diferencias son reales?}\label{sec:estadistica}
+La Sección~\ref{sec:mat-ic} mostró que la exactitud medida sobre 10\,000 imágenes tiene un error de muestreo de
+$\pm0{,}4$ a $\pm0{,}8$ puntos (al 95\,\%), según el nivel de exactitud. La Figura~\ref{fig:ic} y la
+Tabla~\ref{tab:contrastes} aplican ese criterio a las comparaciones que sostienen las conclusiones del trabajo.
+
+\begin{figure}[t]
+\caption{Exactitud de test con intervalos de confianza de Wilson al 95\,\% ($n=10\,000$)}
+\label{fig:ic}
+\centering
+\includegraphics[width=\textwidth]{f_intervalos.pdf}
+\nota{Izquierda: todos los modelos de la réplica y el valor publicado (rojo). Derecha: ampliación de la escala del
+artículo; entre corchetes, el intervalo. Los intervalos sólo reflejan la variabilidad por muestreo del conjunto de prueba,
+no la variabilidad entre semillas. Elaboración propia.}
+\end{figure}
+
+\begin{table}[t]\small
+\caption{Contrastes entre pares de exactitudes de test (aproximación normal, muestras independientes)}
+\label{tab:contrastes}
+\centering
+\begin{tabular}{lcccc}
+\toprule
+Comparación & $\hat a_1-\hat a_2$ (puntos) & EE de la diferencia & $z$ & $p$ (bilateral)\\
+\midrule
+Réplica Kaggle (95,48) frente a artículo (95,21) & $+0{,}27$ & 0,30 & 0,91 & 0,36\\
+ResNet (82,99) frente a ConvMixer-128/8, $k=9$ (82,68) & $+0{,}31$ & 0,53 & 0,58 & 0,56\\
+ConvMixer $k=3$ (84,63) frente a $k=9$ (82,68) & $+1{,}95$ & 0,52 & 3,73 & $<0{,}001$\\
+ConvMixer $p=2$ (82,68) frente a $p=4$ (78,66) & $+4{,}02$ & 0,56 & 7,21 & $<0{,}001$\\
+\bottomrule
+\end{tabular}
+\nota{$\mathrm{EE}=\sqrt{\hat a_1(1-\hat a_1)/n+\hat a_2(1-\hat a_2)/n}$ con $n=10\,000$. Como ambas exactitudes se miden
+sobre el mismo test, el contraste pareado de McNemar tendría más potencia; esta aproximación es conservadora.}
+\end{table}
+
+\textbf{Lectura.} (1) \emph{La réplica iguala al artículo en sentido estadístico}: la diferencia de 0,27 puntos tiene
+$p=0{,}36$, y los intervalos se superponen casi por completo. Afirmar que la réplica ``supera'' al artículo sería un
+error de tipo I. (2) \emph{ConvMixer y ResNet empatan} en la escala reducida ($p=0{,}56$), lo que respalda la lectura
+de la Sección anterior. (3) \emph{Las dos ablaciones sí son significativas frente al ruido del test}: el efecto del
+parche ($z=7{,}2$) es indiscutible y reproduce la dirección del artículo; el efecto \emph{inverso} del núcleo ($z=3{,}7$)
+también supera el ruido de muestreo. Lo que no puedo descartar es que la variabilidad entre semillas, que en redes
+entrenadas sólo 10 épocas suele ser de varias décimas, explique parte de esos 2 puntos. La conclusión rigurosa es,
+entonces, que \emph{con 10 épocas el núcleo grande no ayuda}, lo que es coherente con la observación de que el campo
+receptivo efectivo crece con el entrenamiento (Sección~\ref{sec:mat}) y con la advertencia de los propios autores.
+
+% -----------------------------------------------------------------
+\subsection{Métricas por clase}
+En la Clase~5 vimos que la exactitud resume la matriz de confusión en un solo número y que, para entender
+\emph{dónde} falla un clasificador, hay que mirar por clase la precisión (de lo que predije como $c$, cuánto era $c$),
+la sensibilidad o \emph{recall} (de lo que era $c$, cuánto detecté) y su media armónica F1:
+\begin{equation}
+\mathrm{P}_c=\frac{M_{cc}}{\sum_{r}M_{rc}},\qquad
+\mathrm{R}_c=\frac{M_{cc}}{\sum_{j}M_{cj}},\qquad
+\mathrm{F1}_c=\frac{2\,\mathrm P_c\mathrm R_c}{\mathrm P_c+\mathrm R_c},\qquad
+\text{macro-F1}=\frac1K\sum_c\mathrm{F1}_c,
+\end{equation}
+donde $M_{rc}$ cuenta las imágenes de clase real $r$ predichas como $c$. La Figura~\ref{fig:metricas} las calcula para el
+ConvMixer-128/8 a partir de su matriz de confusión.
+
+\begin{figure}[t]
+\caption{Precisión, sensibilidad y F1 por clase del ConvMixer-128/8 ($k=9$, $p=2$) en el test de CIFAR-10}
+\label{fig:metricas}
+\centering
+\includegraphics[width=0.95\textwidth]{f_metricas_clase.pdf}
+\nota{Calculadas a partir de la matriz de confusión de la Figura~\ref{fig:confusion}. La línea roja es la macro-F1. Elaboración propia.}
+\end{figure}
+
+La macro-F1 es \pct{82,5}, prácticamente igual a la exactitud (\pct{82,7}), como se espera en un conjunto balanceado;
+la exactitud es, por lo tanto, una métrica adecuada para este problema, tal como la usa el artículo. Las métricas por
+clase revelan, sin embargo, dos patrones que la exactitud oculta. \emph{Gato} es la clase más difícil (F1 = 0,67): se
+detecta poco (R = 0,62) y además atrae errores (P = 0,73). \emph{Rana} tiene la combinación opuesta: sensibilidad
+altísima (0,94) pero la peor precisión (0,72), porque el modelo la usa como clase ``refugio'' para animales sobre fondo
+verde o marrón. En un problema médico desbalanceado (por ejemplo, detectar una fractura vertebral inestable, tema de mi
+tesis) esta asimetría sería crítica, y la exactitud global no alcanzaría para evaluar el modelo.

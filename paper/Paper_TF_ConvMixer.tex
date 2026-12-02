@@ -1,0 +1,228 @@
+\documentclass[conference,a4paper]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands,es-nodecimaldot,es-tabla]{babel}
+\usepackage{amsmath,amssymb,graphicx,booktabs,xcolor,url}
+\usepackage{cite}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{../figuras/}}
+\newcommand{\pct}[1]{#1\,\%}
+\begin{document}
+
+\title{¿Bastan los parches? Reproducción del ConvMixer en CIFAR-10 a dos escalas de cómputo, con verificación analítica y estadística}
+
+\author{\IEEEauthorblockN{Marcos David Kantor}
+\IEEEauthorblockA{Doctorado en Ciencia y Tecnología, Universidad Nacional Arturo Jauretche\\
+Florencio Varela, Buenos Aires, Argentina}}
+
+\maketitle
+
+\begin{abstract}
+Trockman y Kolter propusieron el ConvMixer, una red puramente convolucional que conserva el embebido de parches y el
+diseño isotrópico de los \emph{Vision Transformers}, para preguntar si el desempeño de éstos se debe a la atención o a
+la representación en parches. Este trabajo reproduce su experimento de CIFAR-10 a dos escalas. Con la receta del
+artículo (ConvMixer-256/8, $k=5$, $p=2$, 200 épocas, mixup y CutMix) en una GPU gratuita, la réplica alcanza
+\pct{95,48} de exactitud de test frente al \pct{95,21} publicado; la diferencia no es significativa ($z=0{,}91$,
+$p=0{,}36$). A escala reducida (ConvMixer-128/8, 10 épocas en CPU) se reproducen el efecto del tamaño de parche
+($-4{,}0$ puntos con $p=4$, $p<0{,}001$) y el bajo \emph{throughput} (3,7 veces menor que una ResNet de exactitud
+equivalente), pero no el beneficio del núcleo grande: $k=3$ supera a $k=9$ por 1,95 puntos. Derivamos en forma cerrada
+el conteo de parámetros, el costo de la convolución separable y el campo receptivo, y los verificamos numéricamente.
+Los resultados sugieren que la brecha de la escala reducida es de cómputo y no de implementación, y que el beneficio de
+los núcleos grandes requiere entrenamiento largo.
+\end{abstract}
+
+\begin{IEEEkeywords}
+ConvMixer, embebido de parches, redes convolucionales, reproducibilidad, CIFAR-10, sesgo inductivo.
+\end{IEEEkeywords}
+
+\section{Introducción}
+Los \emph{Vision Transformers} (ViT)~\cite{vit} igualaron a las redes convolucionales (CNN) en clasificación de
+imágenes al tratar una imagen como una secuencia de parches de $16\times16$ píxeles. Ese cambio trajo dos novedades a la
+vez: la autoatención y la representación en parches con un diseño \emph{isotrópico} (resolución y ancho constantes).
+Trockman y Kolter~\cite{convmixer} intentan separarlas con el ConvMixer: conservan los parches y la isotropía, y
+reemplazan toda la atención por convoluciones. El modelo supera a ViT, MLP-Mixer~\cite{mixer} y ResNet~\cite{resnet}
+de tamaño comparable en ImageNet-1k, y alcanza \pct{95,2} en CIFAR-10~\cite{cifar} con 0,6\,M parámetros.
+
+El artículo informa una corrida por configuración, ajusta hiperparámetros de CIFAR-10 sin un conjunto de validación
+separado y no deriva las propiedades del modelo que motivan su diseño. Este trabajo aporta: (i) una reproducción
+independiente del experimento de CIFAR-10 a dos escalas de cómputo; (ii) derivaciones cerradas del número de
+parámetros, del costo y del campo receptivo, verificadas numéricamente; (iii) un análisis estadístico de cada
+comparación; y (iv) una comparación con modelos clásicos (lineales, ELM y MLP) sobre los mismos datos.
+
+\section{El modelo y sus propiedades analíticas}
+Sea $X\in\mathbb{R}^{c\times n\times n}$. El ConvMixer-$h$/$d$ aplica
+\begin{align}
+z_0&=\mathrm{BN}(\sigma\{\mathrm{Conv}_{c\to h}^{\,p\times p,\,S=p}(X)\}),\\
+z'_\ell&=\mathrm{BN}(\sigma\{\mathrm{DW}_{k\times k}(z_{\ell-1})\})+z_{\ell-1},\\
+z_\ell&=\mathrm{BN}(\sigma\{\mathrm{PW}_{1\times1}(z'_\ell)\}),\qquad \ell=1,\dots,d,
+\end{align}
+seguido de \emph{pooling} promedio global y una capa lineal con softmax; $\sigma$ es GELU~\cite{gelu}, DW es una
+convolución \emph{depthwise} y PW una \emph{pointwise}.
+
+\textbf{Embebido como proyección lineal.} Con núcleo y paso $p$ y sin relleno, el tamaño de salida es
+$\lfloor (n-p)/p\rfloor+1=n/p$, y las ventanas $[pa,pa+p)$ son disjuntas; por lo tanto
+$z_{:,a,b}=E\,\mathrm{vec}(X_{:,pa:pa+p,pb:pb+p})+b$ con $E\in\mathbb{R}^{h\times cp^2}$, la proyección lineal del ViT,
+pero conservando la disposición espacial.
+
+\textbf{Parámetros y costo.} Contando pesos, sesgos y los dos parámetros de BatchNorm por canal,
+\begin{equation}\label{eq:params}
+\#\theta=h\,[\,d(k^2+h+6)+cp^2+n_{\text{cl}}+3\,]+n_{\text{cl}},
+\end{equation}
+que reproduce la ec.~4 de~\cite{convmixer} (594\,186 para 256/8, $k=5$, $p=2$). El número de MAC por imagen es
+$m^2hcp^2+d\,m^2(hk^2+h^2)+hn_{\text{cl}}$ con $m=n/p$: el costo escala con $p^{-2}$. Frente a una convolución estándar,
+la separable cuesta $\rho=1/h+1/k^2$ (61 veces menos con $h=256$, $k=9$), lo que permite núcleos grandes.
+
+\textbf{Campo receptivo.} Por inducción sobre los bloques (cada DW agrega $(k-1)$ posiciones internas separadas por $p$
+píxeles; PW y el residual no lo agrandan),
+\begin{equation}\label{eq:rf}
+r_\ell=p\,[1+\ell(k-1)].
+\end{equation}
+Con $p=2$ y $k=9$, $r_2=34>32$: desde el segundo bloque cada posición ve toda la imagen, como la atención global; con
+$k=3$ se necesitan ocho bloques (Fig.~\ref{fig:rf}). Verificamos (\ref{eq:params}) y (\ref{eq:rf}) con PyTorch: el
+conteo coincide con el del framework y el campo receptivo medido por retropropagación coincide exactamente con
+(\ref{eq:rf}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{f_campo_receptivo.pdf}
+\caption{Campo receptivo teórico (\ref{eq:rf}) con $p=2$. Línea roja: lado de la imagen.}
+\label{fig:rf}
+\end{figure}
+
+\textbf{Entrenamiento.} Pérdida de entropía cruzada, cuyo gradiente respecto de los \emph{logits} es
+$\hat{\boldsymbol y}-\boldsymbol y$; AdamW~\cite{adamw} con programa de tasa triangular; mixup~\cite{mixup} y
+CutMix~\cite{cutmix}, que por linealidad de la entropía cruzada en la etiqueta equivalen a minimizar
+$\lambda L(\boldsymbol s,\boldsymbol y_i)+(1-\lambda)L(\boldsymbol s,\boldsymbol y_j)$ sobre ejemplos mezclados (riesgo vecinal).
+
+\section{Metodología experimental}
+\textbf{Datos.} CIFAR-10: 50\,000 imágenes de entrenamiento y 10\,000 de prueba, $32\times32$ RGB, 10 clases balanceadas;
+normalización por canal.
+
+\textbf{Escala del artículo (GPU Tesla T4).} ConvMixer-256/8, $k=5$, $p=2$. (a) Receta del repositorio oficial en Google
+Colab: 100 épocas, RandAugment, ColorJitter, \emph{random erasing}, AdamW con \emph{weight decay} 0,005, lotes de 512,
+$\eta_{\max}=0{,}05$. (b) Receta del artículo en Kaggle: 200 épocas, además mixup ($\alpha=0{,}8$) y CutMix ($\alpha=1$),
+sin \emph{weight decay}. Se informa siempre la \emph{última} época, nunca la mejor.
+
+\textbf{Escala reducida (CPU, 8 núcleos).} ConvMixer-128/8 con $p=2$ y $k\in\{9,3\}$, y con $p=4$, $k=9$; una ResNet
+(32-64-128) con la misma receta; 10 épocas, AdamW ($\eta_{\max}=0{,}01$, \emph{weight decay} 0,01), recorte de gradiente,
+escalado, recorte y espejo aleatorios. Partición 45\,000/5\,000 para entrenamiento y validación; el test se evalúa una sola
+vez. Modelos de comparación sobre píxeles crudos: asociador lineal por seudoinversa con regularización de Tikhonov
+($\lambda$ por validación cruzada de 5 pliegues), perceptrón promediado, MLP 3072-1024-512-10 y ELM~\cite{elm} ($L$ hasta
+3\,000), estos últimos con 3 semillas.
+
+\textbf{Evaluación.} Exactitud top-1 con intervalo de Wilson al 95\,\%, contraste $z$ para diferencias de proporciones
+($n=10\,000$; conservador frente a McNemar), precisión, sensibilidad y F1 por clase, y \emph{throughput} de inferencia.
+
+\section{Resultados}
+\begin{table}[t]
+\caption{Exactitud de test en CIFAR-10 (una corrida por CNN)}
+\label{tab:res}
+\centering\footnotesize
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Modelo & Parám. & Test (\%) & IC 95\,\%\\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Escala del artículo (GPU)}}\\
+ConvMixer-256/8, $k$=5, Kaggle 200 ép. & 594\,k & \textbf{95,48} & [95,06; 95,87]\\
+ConvMixer-256/8, $k$=5, Colab 100 ép. & 594\,k & 94,47 & [94,00; 94,90]\\
+Artículo~\cite{convmixer}, 200 ép. & 594\,k & 95,21 & [94,77; 95,61]\\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Escala reducida (CPU, 10 épocas)}}\\
+ConvMixer-128/8, $k$=9, $p$=2 & 223\,k & 82,68 & [81,93; 83,40]\\
+ConvMixer-128/8, $k$=3, $p$=2 & 150\,k & 84,63 & [83,91; 85,33]\\
+ConvMixer-128/8, $k$=9, $p$=4 & 228\,k & 78,66 & [77,85; 79,45]\\
+ResNet 32-64-128, misma receta & 309\,k & 82,99 & [82,25; 83,71]\\
+MLP 3072-1024-512-10 & 3,7\,M & 57,4 & --\\
+ELM, $L=3\,000$ & 9,2\,M & 47,3 & --\\
+Seudoinversa ($\lambda$ por CV) & 31\,k & 40,7 & --\\
+Perceptrón promediado & 31\,k & 40,3 & --\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Reproducción del valor publicado.} Con la receta del artículo la réplica alcanza \pct{95,48}
+(Tabla~\ref{tab:res}, Fig.~\ref{fig:ic}). La diferencia con el \pct{95,21} publicado es de 0,27 puntos, con error estándar
+0,30 ($z=0{,}91$, $p=0{,}36$): la réplica \emph{iguala} el resultado. En las últimas diez épocas, con la tasa casi nula,
+la exactitud tuvo media \pct{95,45} y desvío 0,05, lo que indica que el valor informado no es un pico aislado. La
+receta del repositorio (100 épocas) queda un punto abajo; el salto se atribuye sobre todo a duplicar las épocas, ya que
+la ablación del artículo muestra que mixup y CutMix aportan poco en CIFAR-10.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{f_tasa_aprendizaje.png}
+\caption{Exactitud de test por época con la receta del artículo (Kaggle) y programa triangular de la tasa de aprendizaje (área).}
+\label{fig:lr}
+\end{figure}
+
+\textbf{Dinámica.} La curva (Fig.~\ref{fig:lr}) oscila varios puntos mientras la tasa es alta y sólo se estabiliza
+cuando decae: cruzó el \pct{95} en la época 146. La brecha entrenamiento--test fue de 2,5 puntos con la receta del
+repositorio, y en las primeras épocas la exactitud de entrenamiento quedó por debajo de la de test porque se mide sobre
+imágenes aumentadas.
+
+\textbf{Ablaciones y costo (escala reducida).} El parche más grande reduce la exactitud en 4,02 puntos ($z=7{,}2$), en la
+misma dirección que el artículo ($-2{,}4$), y acelera la inferencia 3,7 veces, como predice el factor $m^2=(n/p)^2$.
+El núcleo grande, en cambio, \emph{empeora} el resultado: $k=3$ supera a $k=9$ por 1,95 puntos ($z=3{,}7$), mientras el
+artículo informa $+2{,}3$ a favor de $k=9$ con 200 épocas. ConvMixer y ResNet empatan (0,31 puntos, $p=0{,}56$), pero
+la ResNet procesa 1\,572 imágenes por segundo frente a 422.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{f_intervalos.pdf}
+\caption{Exactitud con intervalos de Wilson al 95\,\% ($n=10\,000$). Rojo: valor publicado.}
+\label{fig:ic}
+\end{figure}
+
+\textbf{Modelos clásicos y sesgo inductivo.} El orden perceptrón $\approx$ seudoinversa ($\approx$\pct{40}) $<$ ELM
+(\pct{47}) $<$ MLP (\pct{57}) $\ll$ CNN (\pct{83}--\pct{85}) muestra que la localidad y los pesos compartidos pesan más que
+los parámetros: el MLP tiene 16 veces más parámetros que el ConvMixer y queda 25 puntos abajo, con 18,5 puntos de brecha
+entre entrenamiento y validación (sobreajuste).
+
+\textbf{Errores por clase.} La macro-F1 del ConvMixer-128/8 es \pct{82,5}, igual a su exactitud (clases balanceadas).
+Gato es la clase más difícil (F1 0,67) y rana actúa como clase ``refugio'' (sensibilidad 0,94, precisión 0,72),
+lo que sugiere dependencia del color de fondo.
+
+\section{Discusión}
+\textbf{Cómputo frente a arquitectura.} Con el mismo código, pasar de la CPU a la escala del artículo sumó 12,8 puntos.
+Una parte de lo que se atribuye a ``un modelo mejor'' corresponde a ``más cómputo y una receta más trabajada'', lo que
+relativiza las comparaciones del artículo contra cifras copiadas de otros trabajos con recetas distintas.
+
+\textbf{Núcleos grandes.} La ec.~(\ref{eq:rf}) explica el atractivo de $k=9$: campo receptivo global desde el segundo
+bloque. Pero el campo receptivo \emph{efectivo} es aproximadamente gaussiano, mucho menor que el teórico, y se expande
+con el entrenamiento~\cite{luo}. Con 10 épocas, el modelo con $k=3$ (un tercio menos de parámetros y un sesgo local más
+fuerte) converge antes. Nuestra lectura es que el beneficio de los núcleos grandes depende del presupuesto de
+entrenamiento, coherente con la observación de los propios autores y con trabajos posteriores~\cite{convnext,replknet}.
+
+\textbf{Validez.} (i) Una semilla por CNN: los contrastes cubren la variabilidad del test, no la de inicialización; las
+diferencias de pocas décimas no deben interpretarse. (ii) En GPU el test se midió en cada época (se informa la última).
+(iii) La segunda escala cambió tres factores a la vez (épocas, mixup/CutMix y \emph{weight decay}). (iv) El artículo
+ajustó hiperparámetros de CIFAR-10 sin validación separada, un sesgo optimista que nuestra réplica hereda al usar su
+receta.
+
+\section{Conclusiones}
+El experimento de CIFAR-10 del ConvMixer es reproducible con recursos gratuitos: \pct{95,48} frente a \pct{95,21},
+sin diferencia significativa. Las derivaciones cerradas del conteo de parámetros, del costo y del campo receptivo,
+verificadas numéricamente, explican por qué el modelo es eficiente en parámetros pero lento, y por qué el tamaño de parche
+domina la exactitud. El beneficio del núcleo grande no aparece con entrenamiento corto. Para dominios con pocos datos,
+como las imágenes médicas, el ConvMixer es una arquitectura candidata atractiva, siempre que se evalúe con validación
+separada, varias semillas, intervalos de confianza y métricas por clase.
+
+\section*{Disponibilidad de código y datos}
+Código, configuraciones, resultados por época y notebook ejecutado: \url{https://github.com/marcoskantor/UNAJ-TF-ConvMixer}.
+CIFAR-10 es público~\cite{cifar}.
+
+\begin{thebibliography}{99}\footnotesize
+\bibitem{convmixer} A. Trockman y J. Z. Kolter, ``Patches are all you need?,'' \emph{Transactions on Machine Learning Research}, 2023, doi: 10.48550/arXiv.2201.09792.
+\bibitem{vit} A. Dosovitskiy \emph{et al.}, ``An image is worth 16x16 words: Transformers for image recognition at scale,'' en \emph{Proc. ICLR}, 2021.
+\bibitem{mixer} I. Tolstikhin \emph{et al.}, ``MLP-Mixer: An all-MLP architecture for vision,'' en \emph{Proc. NeurIPS}, vol. 34, pp. 24261--24272, 2021.
+\bibitem{resnet} K. He, X. Zhang, S. Ren y J. Sun, ``Deep residual learning for image recognition,'' en \emph{Proc. CVPR}, 2016, pp. 770--778.
+\bibitem{cifar} A. Krizhevsky, ``Learning multiple layers of features from tiny images,'' Univ. of Toronto, Informe técnico, 2009.
+\bibitem{gelu} D. Hendrycks y K. Gimpel, ``Gaussian error linear units (GELUs),'' arXiv:1606.08415, 2016.
+\bibitem{adamw} I. Loshchilov y F. Hutter, ``Decoupled weight decay regularization,'' en \emph{Proc. ICLR}, 2019.
+\bibitem{mixup} H. Zhang, M. Cisse, Y. N. Dauphin y D. Lopez-Paz, ``mixup: Beyond empirical risk minimization,'' en \emph{Proc. ICLR}, 2018.
+\bibitem{cutmix} S. Yun \emph{et al.}, ``CutMix: Regularization strategy to train strong classifiers with localizable features,'' en \emph{Proc. ICCV}, 2019, pp. 6023--6032.
+\bibitem{elm} G.-B. Huang, Q.-Y. Zhu y C.-K. Siew, ``Extreme learning machine: Theory and applications,'' \emph{Neurocomputing}, vol. 70, pp. 489--501, 2006.
+\bibitem{luo} W. Luo, Y. Li, R. Urtasun y R. Zemel, ``Understanding the effective receptive field in deep convolutional neural networks,'' en \emph{Proc. NeurIPS}, vol. 29, 2016.
+\bibitem{convnext} Z. Liu \emph{et al.}, ``A ConvNet for the 2020s,'' en \emph{Proc. CVPR}, 2022, pp. 11976--11986.
+\bibitem{replknet} X. Ding, X. Zhang, J. Han y G. Ding, ``Scaling up your kernels to 31x31: Revisiting large kernel design in CNNs,'' en \emph{Proc. CVPR}, 2022, pp. 11963--11975.
+\end{thebibliography}
+\end{document}

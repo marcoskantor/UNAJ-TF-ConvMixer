@@ -1,0 +1,36 @@
+\begin{figure}[t]
+\caption{El embebido de parches es una convolución con paso igual al núcleo, es decir, una proyección lineal de parches disjuntos}
+\label{fig:parches}
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize]
+  % imagen 8x8 con parches 2x2
+  \foreach \i in {0,...,7}{\foreach \j in {0,...,7}{
+    \pgfmathsetmacro{\v}{mod(23*\i+17*\j+3*\i*\j,55)+15}
+    \fill[unajazul!\v] (\i*0.35,\j*0.35) rectangle ++(0.35,0.35);}}
+  \draw[step=0.35,white,very thin] (0,0) grid (2.8,2.8);
+  \draw[step=0.7,black,thick] (0,0) grid (2.8,2.8);
+  \draw[naranja,ultra thick] (0.7,1.4) rectangle (1.4,2.1);
+  \node[below] at (1.4,-0.05) {$X$: $c\times n\times n$, parches de $p\times p$};
+  % vector del parche
+  \draw[-{Stealth},thick] (2.95,1.75) -- (4.1,1.75) node[midway,above,font=\scriptsize] {$\mathrm{vec}(\cdot)$};
+  \foreach \t in {0,...,5}{\fill[naranja!\the\numexpr 25+12*\t\relax] (4.2,0.55+\t*0.3) rectangle ++(0.3,0.3);}
+  \draw (4.2,0.55) rectangle (4.5,2.35);
+  \node[below,align=center,font=\scriptsize] at (4.35,0.5) {$\boldsymbol x_{(a,b)}\in\mathbb{R}^{cp^2}$};
+  % matriz E
+  \node at (5.05,1.45) {$\times$};
+  \fill[gris!25] (5.4,0.7) rectangle (7.0,2.2); \draw (5.4,0.7) rectangle (7.0,2.2);
+  \node at (6.2,1.45) {$E$};
+  \node[below,font=\scriptsize] at (6.2,0.65) {$E\in\mathbb{R}^{h\times cp^2}$};
+  \draw[-{Stealth},thick] (7.15,1.45) -- (7.9,1.45);
+  % tensor de salida
+  \foreach \s in {4,3,2,1,0}{
+    \begin{scope}[shift={(8.1+0.13*\s,0.55+0.13*\s)}]
+      \fill[unajazul!\the\numexpr 10+12*\s\relax] (0,0) rectangle (1.6,1.6); \draw[step=0.4,black!50,thin] (0,0) grid (1.6,1.6);
+    \end{scope}}
+  \fill[naranja] (8.1+0.4,0.55+0.8) rectangle ++(0.4,0.4);
+  \node[below,align=center,font=\scriptsize] at (9.1,0.45) {$z_0$: $h\times\frac{n}{p}\times\frac{n}{p}$\\(la disposición espacial se conserva)};
+\end{tikzpicture}
+\nota{Con núcleo $p\times p$, paso $S=p$ y sin relleno, cada posición $(a,b)$ de la salida depende sólo del parche
+$(a,b)$ de la entrada; la operación coincide con la proyección lineal de parches del ViT, salvo que el resultado
+se conserva como tensor y no como secuencia (demostración en la Sección~\ref{sec:mat-parches}). Elaboración propia.}
+\end{figure}
