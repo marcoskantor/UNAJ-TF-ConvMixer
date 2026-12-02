@@ -55,7 +55,7 @@ canales; la \emph{pointwise} es una convolución $1\times1$, es decir, una capa 
 \big(\mathrm{DW}(z)\big)_{q,i,j}&=b_q+\sum_{u,v} w^{\mathrm{dw}}_{q,u,v}\;z_{q,\,i+u-\frac{k-1}{2},\,j+v-\frac{k-1}{2}}, &&q=1,\dots,h, \label{eq:dw}\\
 \big(\mathrm{PW}(z)\big)_{o,i,j}&=b_o+\sum_{q=1}^{h} W^{\mathrm{pw}}_{o,q}\;z_{q,i,j}, &&o=1,\dots,h. \label{eq:pw}
 \end{align}
-\textbf{Costo.} Una convolución estándar $h\to h$ de núcleo $k$ tiene $h^2k^2$ pesos y realiza $m^2h^2k^2$
+\textbf{Costo.} Una convolución estándar de $h$ canales a $h$ canales con núcleo $k$ tiene $h^2k^2$ pesos y realiza $m^2h^2k^2$
 multiplicaciones-acumulaciones (MAC). La separable tiene $hk^2+h^2$ pesos y $m^2(hk^2+h^2)$ MAC. El cociente es
 \begin{equation}\label{eq:rho}
 \rho(k,h)=\frac{m^2(hk^2+h^2)}{m^2h^2k^2}=\frac{hk^2}{h^2k^2}+\frac{h^2}{h^2k^2}=\frac{1}{h}+\frac{1}{k^2}.
