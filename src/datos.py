@@ -13,6 +13,11 @@ from pathlib import Path
 import numpy as np
 
 URL = "https://www.cs.toronto.edu/~kriz/cifar-10-python.tar.gz"
+# Copia en Hugging Face (mismas imágenes en PNG). El servidor de Toronto a veces baja a ~100 KB/s y en Colab
+# la descarga tarda media hora; desde Hugging Face tarda segundos.
+URL_HF = "https://huggingface.co/datasets/uoft-cs/cifar10/resolve/main/plain_text/{}-00000-of-00001.parquet"
+# La copia trae los 5 lotes de entrenamiento en otro orden: el lote i de Toronto empieza en la fila BLOQUE_HF[i]*10000
+BLOQUE_HF = [4, 2, 1, 0, 3]
 CLASES = ["avión", "auto", "pájaro", "gato", "ciervo", "perro", "rana", "caballo", "barco", "camión"]
 # Media y desvío por canal del conjunto de entrenamiento (los mismos que usa timm para CIFAR-10)
 MEDIA = np.array([0.4914, 0.4822, 0.4465], dtype=np.float32)
@@ -38,6 +43,27 @@ def descargar(carpeta: Path | None = None) -> Path:
     return destino
 
 
+def _desde_hf(carpeta: Path):
+    """Baja la copia de Hugging Face, la reordena como la original y la guarda en data/cifar10.npz."""
+    import io
+    import pandas as pd
+    from PIL import Image
+
+    npz = carpeta / "cifar10.npz"
+    if not npz.exists():
+        print("Descargando CIFAR-10 (copia de Hugging Face) ...")
+        d = {}
+        for parte in ("train", "test"):
+            df = pd.read_parquet(URL_HF.format(parte))
+            d["x_" + parte] = np.stack([np.array(Image.open(io.BytesIO(b["bytes"])).convert("RGB")) for b in df["img"]])
+            d["y_" + parte] = df["label"].to_numpy(np.int64)
+        orden = np.concatenate([np.arange(b * 10000, (b + 1) * 10000) for b in BLOQUE_HF])
+        d["x_train"], d["y_train"] = d["x_train"][orden], d["y_train"][orden]
+        np.savez(npz, **d)
+    d = np.load(npz)
+    return d["x_train"], d["y_train"], d["x_test"], d["y_test"]
+
+
 def _leer_lote(ruta: Path):
     with open(ruta, "rb") as f:
         d = pickle.load(f, encoding="bytes")
@@ -48,6 +74,13 @@ def _leer_lote(ruta: Path):
 
 def cargar_cifar10(carpeta: Path | None = None):
     """(x_train, y_train, x_test, y_test) con x en uint8 (N,32,32,3)."""
+    carpeta = carpeta or _carpeta_datos()
+    carpeta.mkdir(parents=True, exist_ok=True)
+    if not (carpeta / "cifar-10-batches-py").exists():
+        try:
+            return _desde_hf(carpeta)
+        except Exception as e:  # sin pandas/pyarrow o sin acceso a Hugging Face: se usa el original
+            print("No se pudo usar la copia de Hugging Face:", e)
     base = descargar(carpeta)
     xs, ys = zip(*[_leer_lote(base / f"data_batch_{i}") for i in range(1, 6)])
     x_tr, y_tr = np.concatenate(xs), np.concatenate(ys)
