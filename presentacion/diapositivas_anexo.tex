@@ -1,5 +1,40 @@
 % Anexo (para preguntas)
-\begin{frame}[fragile]{Anexo A: el modelo en PyTorch (Fig.~7)}
+\begin{frame}{Anexo A: dónde responde la presentación a cada punto de la consigna}
+\footnotesize
+\begin{tabularx}{\textwidth}{>{\bfseries}lX}
+\toprule
+Consigna & Diapositivas\\
+\midrule
+1. Introducción & ¿Hace falta la atención para ver?; el ViT cambió dos cosas a la vez.\\
+2. Explicación teórica & ¿Qué es un parche?; el algoritmo paso a paso; atención frente a vecindario; por qué núcleos grandes; del perceptrón al ConvMixer; ventajas y limitaciones.\\
+3. Metodología & Datos, aumentación, partición, hiperparámetros y métricas de los autores.\\
+4. Resultados & ImageNet frente a modelos previos; ablaciones en CIFAR-10.\\
+5. Discusión y conclusiones & La idea es fuerte pero la evidencia es parcial; conclusiones; líneas futuras.\\
+6. Réplica & Diseño (cuatro etapas); resultado principal; ¿iguala o supera?; curvas; ablaciones; modelos del
+curso; diferencias y causas. En el anexo: cómputo por plataforma, costo y errores por clase.\\
+7. Reflexión & Por qué lo elegí y qué necesité saber; ética y comparación con otros algoritmos.\\
+Entregables & Artículo (\texttt{paper/}), informe (\texttt{informe/}), código y cuaderno (\texttt{src/}, \texttt{notebooks/}).\\
+\bottomrule
+\end{tabularx}
+\end{frame}
+
+\begin{frame}{Anexo B: lo visto en clase y dónde aparece en el trabajo}
+\footnotesize
+\begin{tabularx}{\textwidth}{>{\bfseries}l X X}
+\toprule
+Clase & Concepto & Dónde aparece\\
+\midrule
+Clase 1 & Aprendizaje no supervisado, distancias, normalización & Normalización por canal de CIFAR-10.\\
+Clase 2 & Datos, preprocesamiento, EDA, regresión lineal & Carga y partición; seudoinversa como línea de base.\\
+Clase 3 & Perceptrón, activaciones, \emph{backpropagation}, MLP & GELU; perceptrón y MLP como comparación.\\
+Clase 4 & Descenso del gradiente, tasa de aprendizaje, épocas & AdamW con programa \emph{one-cycle}; forma de las curvas.\\
+Clase 5 & Taxonomía, sobreajuste, regularización, métricas & Aumentación, mixup; matriz de confusión, F1, intervalos.\\
+Clase 6 & CNN: núcleo, \emph{stride}, \emph{padding}, \emph{pooling} & Parches ($K=S=p$), núcleo en profundidad, \emph{pooling} global.\\
+\bottomrule
+\end{tabularx}
+\end{frame}
+
+\begin{frame}[fragile]{Anexo C: el modelo en PyTorch (Fig.~7)}
 \begin{columns}[T]
 \begin{column}{.56\textwidth}
 \scriptsize
@@ -40,19 +75,62 @@ Modelo & Parámetros\\
 \end{columns}
 \end{frame}
 
-\begin{frame}{Anexo B: los modelos de las otras unidades}
+\begin{frame}{Anexo D: los modelos del curso usados como comparación}
 \small
 \begin{tabularx}{\textwidth}{lX}
 \toprule
-\textbf{U2 Seudoinversa} & $W=V\,\mathrm{diag}\!\big(\tfrac{\sigma_i}{\sigma_i^2+\lambda}\big)U^\top T$ sobre
+\textbf{Seudoinversa} \cl{2} & $W=V\,\mathrm{diag}\!\big(\tfrac{\sigma_i}{\sigma_i^2+\lambda}\big)U^\top T$ sobre
 3\,072 píxeles + sesgo; $\lambda$ por validación cruzada de 5 pliegues, con una SVD por pliegue.\\
-\textbf{U2 Perceptrón} & Una neurona escalón por clase; si se equivoca, $w_{y}\mathrel{+}=x$ y $w_{\hat y}\mathrel{-}=x$;
+\textbf{Perceptrón} \cl{3} & Una neurona escalón por clase; si se equivoca, $w_{y}\mathrel{+}=x$ y $w_{\hat y}\mathrel{-}=x$;
 pesos promediados (Freund y Schapire, 1999).\\
-\textbf{U3 MLP} & 3072--1024--512--10, ReLU, \emph{dropout} 0,2, AdamW + programa triangular, 15 épocas.\\
-\textbf{U5 ELM} & $H=\mathrm{ReLU}(XA+b)$ con $A,b$ aleatorios fijos; $\beta=H^+T$ (Tikhonov); $L\in\{500,\dots,3000\}$.\\
-\textbf{U5 ML-ELM} & Dos ELM-autoencoders (1\,000 + 1\,000, pesos ortogonales) + ELM de 3\,000 (Kasun et al., 2013).\\
-\textbf{U4 ResNet} & Tallo $3\times3$ + 3 bloques residuales (32, 64, 128 canales; resolución $32\to16\to8$),
+\textbf{MLP} \cl{3} & 3072--1024--512--10, ReLU, \emph{dropout} 0,2, AdamW + programa triangular, 15 épocas.\\
+\textbf{ELM} & $H=\mathrm{ReLU}(XA+b)$ con $A,b$ aleatorios fijos; $\beta=H^+T$ (Tikhonov); $L\in\{500,\dots,3000\}$.\\
+\textbf{ML-ELM} & Dos ELM-autoencoders (1\,000 + 1\,000, pesos ortogonales) + ELM de 3\,000 (Kasun et al., 2013).\\
+\textbf{ResNet} \cl{6} & Tallo $3\times3$ + 3 bloques residuales (32, 64, 128 canales; resolución $32\to16\to8$),
 \emph{pooling} global; misma receta que el ConvMixer.\\
 \bottomrule
 \end{tabularx}
+\end{frame}
+
+% Material de la réplica para preguntas
+\input{diapositiva_cpu_gpu.tex}
+
+\begin{frame}{El costo sí se reproduce: el ConvMixer es lento}
+  \begin{columns}[T]
+    \begin{column}{.55\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=0.52\textheight,keepaspectratio]{f_throughput.png}
+      \lectura{eje horizontal, imágenes por segundo en escala logarítmica (más a la derecha, más rápido); eje
+      vertical, exactitud.}{la ResNet está a la derecha del ConvMixer con la misma altura: igual exactitud, mucho más
+      rápida.}
+    \end{column}
+    \begin{column}{.42\textwidth}
+      \bignum{\ratioTput$\times$}{más rápida la ResNet en inferencia\\(\tputResNet{} frente a \tputCMnueve{} imágenes/s)}
+      \vspace{8pt}
+      {\footnotesize Entrenamiento: 110 min el ConvMixer, 32 min la ResNet. La convolución \emph{depthwise} de núcleo
+      grande sobre una resolución interna alta está poco optimizada, como admiten los autores.\\[4pt]
+      El costo limita cuánto se puede explorar: cada prueba más cara es una búsqueda de hiperparámetros más corta
+      \cl{5}.}
+    \end{column}
+  \end{columns}
+  \fuente{\textit{Nota.} Lote de 64 imágenes, misma CPU de 8 núcleos. Elaboración propia.}
+\end{frame}
+
+\begin{frame}{Dónde se equivoca: gato y perro; la rana atrae errores}
+  \begin{columns}[T]
+    \begin{column}{.40\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=0.46\textheight,keepaspectratio]{f_confusion.png}
+      \lectura{filas, la clase verdadera; columnas, la predicha; en la diagonal, los aciertos (\% por fila).}{acierta
+      95\,\% de autos pero 62\,\% de gatos; perro y gato se confunden entre sí.}
+    \end{column}
+    \begin{column}{.57\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=0.36\textheight,keepaspectratio]{f_metricas_clase.pdf}
+      \lectura{por clase, precisión (azul), sensibilidad (naranja) y F1 (celeste); la línea roja es la macro-F1
+      \cl{5}.}{gato tiene la F1 más baja (0,67). Rana tiene sensibilidad 0,94 pero precisión 0,72: el modelo ``tira''
+      hacia rana, probablemente por el color del fondo.}
+    \end{column}
+  \end{columns}
+  \fuente{\textit{Nota.} ConvMixer-128/8, test de 10\,000 imágenes. Macro-F1 = 0,825, casi igual a la exactitud porque CIFAR-10 está balanceado; en datos médicos desbalanceados, F1 sería la métrica a mirar.}
 \end{frame}

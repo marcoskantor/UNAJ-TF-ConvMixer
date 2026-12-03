@@ -1,8 +1,10 @@
 % =================================================================
-% Trabajo Final Integrador — Tópicos en Aprendizaje Automático (UNAJ)
+% Trabajo Final Integrador — Aprendizaje Automático (UNAJ)
 % Análisis crítico y réplica parcial de "Patches Are All You Need?"
-% Estética UNAJ (la de la presentación de Metodología I). Compilar con
-% pdflatex (dos pasadas). Números: resultados.tex (src/figuras.py).
+% Estética UNAJ. Compilar con pdflatex (dos pasadas). Números: resultados.tex y analisis.tex.
+% Orden de las secciones = orden de la consigna del trabajo final.
+% Storytelling (Knaflic, 2015): una idea central, títulos que afirman, un color de acento,
+% y debajo de cada gráfico "cómo leerlo" y "qué muestra".
 % =================================================================
 \documentclass[aspectratio=169,xcolor=table]{beamer}
 
@@ -23,11 +25,11 @@
 \usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc}
 \graphicspath{{../figuras/}}
 \input{resultados.tex}
+\input{analisis.tex}
 
 % -----------------------------------------------------------------
-% Estética UNAJ (azul institucional, acento naranja)
+% Estética UNAJ: azul institucional y un solo color de acento (naranja)
 % -----------------------------------------------------------------
-\input{analisis.tex}
 \definecolor{unajazul}{HTML}{003366}
 \definecolor{unajceleste}{HTML}{5B9BD5}
 \definecolor{unajgris}{HTML}{EEF1F5}
@@ -52,7 +54,7 @@
 \setbeamertemplate{enumerate items}[default]
 \setbeamerfont{frametitle}{size=\large,series=\bfseries}
 
-% Título de cada diapositiva: un mensaje, en azul, con una línea naranja debajo
+% Título de cada diapositiva: una afirmación, en azul, con una línea naranja debajo
 \setbeamertemplate{frametitle}{%
   \vspace*{0.55em}%
   \begin{beamercolorbox}[wd=\paperwidth,leftskip=1.1em,rightskip=1.1em]{frametitle}%
@@ -71,14 +73,14 @@
   \hbox to \paperwidth{\hspace*{1.1em}\tiny\color{gray}Kantor --- ¿Bastan los parches?\hfill
     \insertsectionhead\hfill\insertframenumber/\inserttotalframenumber\hspace*{1.1em}}\vspace*{5pt}}
 
-% Separador de sección: fondo azul con número grande
+% Separador de sección: número, título y la pregunta de la consigna que responde
 \AtBeginSection{%
   \begingroup\setbeamercolor{background canvas}{bg=unajazul}
   \begin{frame}[plain,noframenumbering]
     \vfill
     {\color{unajnaranja}\fontsize{40}{40}\selectfont\bfseries\thesection}\\[6pt]
     {\color{white}\Huge\bfseries\insertsectionhead}\\[8pt]
-    {\color{white!75!unajazul}\small\seccionsub}
+    {\color{white!80!unajazul}\small\seccionsub}
     \vfill
   \end{frame}\endgroup}
 \newcommand{\seccionsub}{}
@@ -96,13 +98,16 @@
       {\fontsize{22}{24}\selectfont\bfseries\color{#2}#1}\\[5pt]{\scriptsize\hyphenpenalty=10000\exhyphenpenalty=10000 #3\par}};
   \end{tikzpicture}}
 \newcommand{\clave}[1]{\vfill\begin{alertblock}{La clave}\footnotesize #1\end{alertblock}}
-\newcommand{\clase}[1]{{\color{unajnaranja!90!black}\bfseries [Clase]}~#1}
-\newcommand{\figslide}[3]{%
-  \begin{frame}{#1}
-    \centering
-    \includegraphics[width=0.95\textwidth,height=0.70\textheight,keepaspectratio]{#2}\\[-0.1em]
-    {\scriptsize #3}
-  \end{frame}}
+% Etiqueta de la clase del curso en la que se vio el concepto
+\newcommand{\cl}[1]{{\color{unajnaranja!90!black}\bfseries[Clase~#1]}}
+% Debajo de cada gráfico: cómo leerlo y qué muestra (para apoyar la exposición)
+\newcommand{\lectura}[2]{%
+  \par\vspace{3pt}%
+  \begin{tikzpicture}
+    \node[fill=unajgris,rounded corners=3pt,inner xsep=6pt,inner ysep=4pt,text width=\dimexpr\linewidth-12pt\relax,align=left,font=\fontsize{7}{8.4}\selectfont]{%
+      {\color{unajazul}\bfseries Cómo leerlo.}~#1\\[1pt]
+      {\color{unajnaranja!90!black}\bfseries Qué muestra.}~#2};
+  \end{tikzpicture}}
 
 % -----------------------------------------------------------------
 \newcommand{\fechaexpo}{Diciembre de 2026}
@@ -112,12 +117,21 @@
 \author[Marcos Kantor]{Marcos David Kantor\\[2pt]
   {\small Docentes: Dr.\ Ing.\ Martín Morales y Dr.\ Ing.\ Marcelo Cappelletti}}
 \institute[UNAJ]{Universidad Nacional Arturo Jauretche --- Doctorado en Ciencia y Tecnología\\
-  Curso de posgrado: Tópicos en Aprendizaje Automático --- Trabajo Final Integrador}
+  Curso: Aprendizaje Automático --- Trabajo Final Integrador}
 \date[\fechaexpo]{\fechaexpo}
-\titlegraphic{\includegraphics[height=1.45cm]{logo_unaj.png}}
 \hypersetup{pdftitle={¿Bastan los parches? Análisis crítico del ConvMixer}, pdfauthor={Marcos David Kantor}}
 
-% Cuerpo de la presentación (se incluye desde TF_presentacion.tex). Números: resultados.tex y analisis.tex.
+% --- estilo sobrio: bloques sin relleno, sólo azul + naranja: bloques sin relleno, sólo azul + naranja
+\setbeamercolor{block title}{fg=unajazul,bg=white}
+\setbeamercolor{block body}{fg=tinta,bg=white}
+\setbeamercolor{block title alerted}{fg=unajnaranja!90!black,bg=white}
+\setbeamercolor{block body alerted}{fg=tinta,bg=white}
+\setbeamercolor{block title example}{fg=unajazul,bg=white}
+\setbeamercolor{block body example}{fg=tinta,bg=white}
+\setbeamertemplate{blocks}[default]
+\setbeamerfont{block title}{series=\bfseries,size=\small}
+\tikzset{invisible/.style={opacity=0},visible on/.style={alt={#1{}{invisible}}},
+  alt/.code args={<#1>#2#3}{\alt<#1>{\pgfkeysalso{#2}}{\pgfkeysalso{#3}}}}
 \begin{document}
 
 % =================================================================
@@ -132,7 +146,7 @@
   \end{tikzpicture}
   \vspace*{0.6cm}
   \begin{minipage}{0.70\textwidth}\raggedright
-    {\color{white!70!unajazul}\small Tópicos en Aprendizaje Automático --- Trabajo Final Integrador}\\[10pt]
+    {\color{white!70!unajazul}\small Aprendizaje Automático --- Trabajo Final Integrador}\\[10pt]
     {\color{white}\fontsize{30}{32}\selectfont\bfseries ¿Bastan los parches?}\\[8pt]
     {\color{white}\large Análisis crítico y réplica de \emph{Patches Are All You Need?}}\\[2pt]
     {\color{white!75!unajazul}\small Trockman y Kolter, \emph{Transactions on Machine Learning Research}, 2023}\\[26pt]
@@ -143,57 +157,62 @@
 \end{frame}}
 
 % =================================================================
-\begin{frame}{El trabajo en tres números}
-  \small Una red convolucional de seis líneas que recibe la imagen en \textbf{parches}, como el Vision
-  Transformer, ¿compite con los transformers? Lo analicé y lo repliqué en CIFAR-10.
-  \vspace{8pt}
+\begin{frame}[plain]
+  \vspace*{1.2cm}
+  {\color{unajazul}\fontsize{28}{32}\selectfont\bfseries ¿Hace falta la atención para ver?\par}
+  \vspace{0.6cm}
   \begin{columns}[T]
-    \begin{column}{.32\textwidth}
-      \numtile{\accKaggle\,\%}{unajazul}{\textbf{Réplica con la receta del artículo}\\GPU gratuita (Kaggle), 200 épocas.\\Artículo: 95,21\,\%. \textbf{Lo iguala.}}
+    \begin{column}{.46\textwidth}
+      \small
+      \textbf{2021, Vision Transformer.} Corta la foto en parches y los compara \emph{todos con todos} (atención).
+      Le gana a las redes convolucionales. Pero cambió dos cosas a la vez.\\[8pt]
+      \textbf{2023, ConvMixer.} Se queda con los parches y saca la atención: usa sólo convoluciones.
+      ¿Alcanza?
     \end{column}
-    \begin{column}{.32\textwidth}
-      \numtile{\accCMnueve\,$\approx$\,\accResNet}{unajceleste!80!black}{\textbf{ConvMixer vs ResNet en CPU}\\10 épocas, misma receta.\\Empate: la ventaja no aparece a escala chica.}
-    \end{column}
-    \begin{column}{.32\textwidth}
-      \numtile{\ratioTput$\times$}{unajnaranja}{\textbf{más rápida la ResNet}\\en inferencia.\\El costo del ConvMixer sí se reproduce.}
+    \begin{column}{.46\textwidth}
+      \centering
+      {\color{unajnaranja!90!black}\fontsize{40}{44}\selectfont\bfseries 95,5\,\%\par}
+      \vspace{4pt}
+      {\small de aciertos en CIFAR-10 con mi réplica,\\igual que el artículo (95,2\,\%),\\con una GPU gratuita.\par}
     \end{column}
   \end{columns}
-  \clave{La brecha entre mi réplica en CPU (\accCMnueve\,\%) y el artículo es de \textbf{cómputo}, no de
-  implementación: con el cómputo del artículo, el número publicado aparece.}
+  \vfill
+  {\footnotesize\color{gray} Trockman y Kolter (2023), \emph{Patches Are All You Need?} --- TMLR\par}
+  \vspace*{0.4cm}
 \end{frame}
 
-\begin{frame}{Recorrido}
+\begin{frame}{Recorrido: sigo el orden de la consigna}
   \begin{columns}[T]
     \begin{column}{.5\textwidth}
       \begin{enumerate}\small
-        \setlength{\itemsep}{4pt}
-        \item \textbf{Introducción}: el problema y la motivación
-        \item \textbf{El modelo}: qué es un ConvMixer
-        \item \textbf{Metodología} de los autores
-        \item \textbf{Resultados y discusión} del artículo
+        \setlength{\itemsep}{3pt}
+        \item \textbf{Introducción}: problema, importancia, motivación
+        \item \textbf{El modelo}: tipo, funcionamiento, parámetros, ventajas
+        \item \textbf{Metodología} de los autores: datos, partición, hiperparámetros, métricas
+        \item \textbf{Resultados} y comparación con modelos previos
       \end{enumerate}
     \end{column}
     \begin{column}{.5\textwidth}
       \begin{enumerate}\small
         \setcounter{enumi}{4}
-        \setlength{\itemsep}{4pt}
-        \item \textbf{Réplica} a dos escalas: GPU y CPU
-        \item \textbf{Análisis} con lo visto en clase
-        \item \textbf{Reflexión} crítica y conclusiones
+        \setlength{\itemsep}{3pt}
+        \item \textbf{Discusión y conclusiones} de los autores
+        \item \textbf{Réplica}: preprocesamiento, entrenamiento, evaluación, diferencias y causas
+        \item \textbf{Reflexión crítica}: elección, dominios, ética, frente a otros algoritmos
       \end{enumerate}
     \end{column}
   \end{columns}
   \vfill
-  \begin{block}{El artículo cumple la consigna}
-    \footnotesize Reciente (arXiv 2022, TMLR 2023) · propone un modelo y lo compara con ResNet, ViT, DeiT, MLP-Mixer,
-    ResMLP y Swin · resultados en ImageNet-1k y en \textbf{CIFAR-10, público y replicable} · código abierto
-    (\texttt{github.com/locuslab/convmixer}).
+  \begin{block}{El artículo cumple los requisitos de la consigna}
+    \footnotesize Problema relevante (¿qué hace rendir a los modelos de visión?) · propone un modelo de aprendizaje
+    automático y lo compara con ResNet, ViT, DeiT, MLP-Mixer, ResMLP y Swin · resultados experimentales en ImageNet-1k
+    y en \textbf{CIFAR-10, público y replicable} · reciente (TMLR 2023) y con código abierto.
   \end{block}
-  \fuente{Exposición de 20 minutos + 10 de debate.}
+  \fuente{Exposición de 20 minutos + 10 de debate. Al final, un anexo para preguntas.}
 \end{frame}
 
 % =================================================================
-\seccion{Introducción}{El Vision Transformer cambió dos cosas a la vez}
+\seccion{Introducción}{¿Qué problema intenta resolver el artículo y por qué importa?}
 \begin{frame}{El ViT cambió dos cosas a la vez: ¿cuál explica la mejora?}
   \begin{columns}[T]
     \begin{column}{.48\textwidth}
@@ -208,14 +227,15 @@
       \end{block}
     \end{column}
     \begin{column}{.48\textwidth}
-      \begin{alertblock}{Pregunta del artículo}
+      \begin{alertblock}{Problema que plantea el artículo}
         \small ¿El ViT rinde por la \emph{atención}, o en parte porque usa \textbf{parches}?
       \end{alertblock}
       \vspace{4pt}
       \footnotesize
-      \textbf{Por qué importa}: es una pregunta sobre el \emph{sesgo inductivo}, los supuestos que una arquitectura
-      hace sobre los datos. Si los parches explican la mejora, se conserva la eficiencia de datos de la convolución
-      sin el costo de la atención: clave con pocos datos, como en imágenes médicas.\\[4pt]
+      \textbf{Por qué importa}: es una pregunta sobre el \emph{sesgo inductivo}, los supuestos que un modelo hace
+      sobre los datos. Las imágenes son \emph{datos no estructurados} \cl{6}: si los parches explican la mejora, se
+      conserva la eficiencia de la convolución sin el costo de la atención. Clave con pocos datos, como en imágenes
+      médicas.\\[4pt]
       \textbf{Motivación de los autores}: el modelo \emph{más simple} que conserve lo que comparten ViT y MLP-Mixer,
       reemplazando la atención por la operación menos expresiva: la convolución.
     \end{column}
@@ -223,52 +243,241 @@
 \end{frame}
 
 % =================================================================
-\seccion{El modelo}{Parches, mezcla espacial y mezcla de canales}
-\begin{frame}{El ConvMixer: parches + mezcla espacial + mezcla de canales}
+\seccion{El modelo}{Explicación teórica: tipo de algoritmo, funcionamiento, parámetros, ventajas y limitaciones}
+\begin{frame}{¿Qué es un parche? Cortar la foto en cuadraditos}
   \centering
-  \begin{tikzpicture}[node distance=4mm, every node/.style={font=\scriptsize},
-      caja/.style={draw=unajazul, fill=unajgris, rounded corners=2pt, minimum height=8mm, align=center, inner sep=3pt},
-      flecha/.style={-{Stealth[length=2mm]}, thick, unajazul}]
-    \node[caja] (img) {Imagen\\$3\times n\times n$};
-    \node[caja, right=of img] (pe) {\textbf{Parches}\\Conv $p\times p$, paso $p$\\GELU, BN};
-    \node[caja, right=8mm of pe, minimum width=26mm] (dw) {\textbf{Depthwise} $k\times k$\\(un filtro por canal)\\GELU, BN};
-    \node[caja, right=8mm of dw] (pw) {\textbf{Pointwise} $1\times1$\\(mezcla canales)\\GELU, BN};
-    \node[caja, right=of pw] (gap) {Pooling\\global};
-    \node[caja, right=of gap, fill=unajazul, text=white] (fc) {Lineal\\softmax};
-    \draw[flecha] (img) -- (pe);
-    \draw[flecha] (pe) -- (dw);
-    \draw[flecha] (dw) -- (pw);
-    \draw[flecha] (pw) -- (gap);
-    \draw[flecha] (gap) -- (fc);
-    \draw[flecha, unajnaranja] ($(pe.east)+(3mm,0)$) |- ++(0,11mm) -| ($(dw.east)+(3mm,0)$) node[pos=0.25, above, text=black] {residual};
-    \node[draw=unajazul, dashed, rounded corners, fit=(dw)(pw), inner sep=5mm, label={[text=unajazul]below:{$\times\,d$ bloques idénticos, sin submuestreo (isotrópico)}}] {};
+  \begin{tikzpicture}[scale=0.86, transform shape, every node/.style={font=\scriptsize,align=center},
+      flecha/.style={-{Stealth[length=2mm]}, thick, unajnaranja}]
+    \def\c{0.25}
+    % imagen 224 x 224 con grilla 14 x 14
+    \node[inner sep=0] (img) at (0,0) {\includegraphics[width=3.5cm]{p_gato224.png}};
+    \foreach \i in {1,...,13} {\draw[white, line width=0.4pt] ($(img.south west)+(\i*\c,0)$) -- ++(0,3.5);
+                              \draw[white, line width=0.4pt] ($(img.south west)+(0,\i*\c)$) -- ++(3.5,0);}
+    \draw[unajnaranja, line width=1.3pt] ($(img.south west)+(6*\c,9*\c)$) rectangle ++(\c,\c);
+    \draw[|-|, gray] ($(img.south west)+(0,-0.2)$) -- node[below, text=tinta] {224 píxeles = 14 parches de $p=16$} ($(img.south east)+(0,-0.2)$);
+    \node[font=\scriptsize\bfseries, text=unajazul] at (0,2.05) {Imagen: $3\times224\times224$};
+    % parche ampliado
+    \visible<2->{
+    \node[inner sep=0, draw=unajnaranja, line width=1.3pt] (pa) at (4.3,0.3) {\includegraphics[width=1.6cm]{p_parche.png}};
+    \draw[gray, dashed] ($(img.south west)+(7*\c,10*\c)$) -- (pa.north west);
+    \draw[gray, dashed] ($(img.south west)+(7*\c,9*\c)$) -- (pa.south west);
+    \node[font=\scriptsize\bfseries, text=unajazul] at (4.3,1.45) {Un parche};
+    \node at (4.3,-0.9) {$16\times16$ píxeles $\times$ 3 colores\\$=$ \textbf{768 números}};}
+    % vector de entrada -> W -> vector h
+    \visible<3->{
+    \draw[flecha] (5.3,0.3) -- (5.9,0.3);
+    \foreach \k in {0,...,11} {\draw[gray!70, fill=white] (6.1,1.4-\k*0.2) rectangle ++(0.2,0.2);}
+    \node[font=\tiny] at (6.2,1.65) {$x$: 768};
+    \node[draw=unajazul, minimum width=1.1cm, minimum height=1.1cm, font=\small] (w) at (7.35,0.3) {$W\!x+b$};
+    \draw[flecha] (6.4,0.3) -- (w.west);
+    \draw[flecha] (w.east) -- (8.5,0.3);
+    \foreach \k in {0,...,7} {\draw[unajnaranja, fill=unajnaranja!20] (8.7,1.1-\k*0.2) rectangle ++(0.2,0.2);}
+    \node[font=\tiny] at (8.8,1.45) {$h$ números};
+    \node[text width=2.0cm, font=\tiny, text=gray] at (7.35,-0.55) {$W$: matriz $h\times768$\\que se aprende};}
+    % salida
+    \visible<4->{
+    \draw[flecha] (9.1,0.3) -- (9.7,0.3);
+    \foreach \sh in {0.3,0.15,0} {\begin{scope}[shift={(9.9+\sh,-0.75+\sh)}]
+      \fill[white] (0,0) rectangle (1.75,1.75); \draw[gray!60, step=0.125, line width=0.2pt] (0,0) grid (1.75,1.75);
+      \fill[unajnaranja] (0.75,1.125) rectangle ++(0.125,0.125);\end{scope}}
+    \node[font=\scriptsize\bfseries, text=unajazul] at (11.0,1.65) {Salida $z_0$};
+    \node at (11.0,-1.15) {$h\times14\times14$};}
   \end{tikzpicture}
-  \vspace{6pt}
+
+  \vspace{4pt}
+  \begin{columns}[T]
+    \begin{column}{.32\textwidth}\centering\small
+      Cantidad de parches\\[3pt]
+      $N=\left(\dfrac{224}{p}\right)^{\!2}=14^2=\mathbf{196}$
+    \end{column}
+    \begin{column}{.32\textwidth}\centering\small
+      Cada parche\\[3pt]
+      $z_0[\text{parche}]=\mathrm{GELU}(W x+b)$\\[1pt]
+      {\scriptsize $x\in\mathbb{R}^{768}$, $W\in\mathbb{R}^{h\times768}$}
+    \end{column}
+    \begin{column}{.32\textwidth}\centering\small
+      En la práctica\\[3pt]
+      una convolución $p\times p$\\con paso $p$ \cl{6}
+    \end{column}
+  \end{columns}
+  \fuente{\textit{Nota.} Los mismos pesos $W$ se usan en los 196 parches. Es la ``tokenización'' del ViT: cada parche pasa a ser como una palabra. En la réplica (CIFAR-10): $3\times32\times32$ con $p=2$ $\to$ $256\times16\times16$.}
+\end{frame}
+
+\begin{frame}{El algoritmo paso a paso: de una foto a ``gato''}
+  \centering
+  \begin{tikzpicture}[scale=0.84, transform shape, every node/.style={font=\scriptsize,align=center},
+      flecha/.style={-{Stealth[length=2mm]}, thick, unajnaranja},
+      tit/.style={font=\scriptsize\bfseries, text=unajazul},
+      dim/.style={font=\scriptsize\bfseries, text=unajnaranja!90!black},
+      fml/.style={font=\small}]
+    \def\c{0.13}
+    % --- 0. imagen: 3 x 32 x 32
+    \node[inner sep=0] (img) at (0,0) {\includegraphics[width=2.08cm]{p_gato.png}};
+    \node[tit] at (0,1.35) {Imagen $x$};
+    \node[dim] at (0,-1.6) {$3\times32\times32$};
+    \node[fml] at (0,-2.15) {$x$: 3 colores por píxel};
+    % --- 1. parches: 256 x 16 x 16
+    \begin{scope}[visible on=<2->]
+      \draw[flecha] (1.15,0) -- (1.85,0);
+      \node[inner sep=0] (img2) at (3.0,0) {\includegraphics[width=2.08cm]{p_gato.png}};
+      \foreach \i in {1,...,15} {\draw[white, line width=0.35pt] ($(img2.south west)+(\i*\c,0)$) -- ++(0,2.08);
+                                \draw[white, line width=0.35pt] ($(img2.south west)+(0,\i*\c)$) -- ++(2.08,0);}
+      \draw[unajnaranja, line width=1.2pt] ($(img2.south west)+(6*\c,9*\c)$) rectangle ++(\c,\c);
+      \node[tit] at (3.0,1.35) {1. Parches ($p=2$)};
+      \node[font=\tiny] at (3.0,-1.2) {$16\times16$ parches};
+      \node[dim] at (3.0,-1.6) {$256\times16\times16$};
+      \node[fml] at (3.0,-2.15) {$z_0=W_{p\times p}\ast x$};
+    \end{scope}
+    % --- 2. mezcla espacial: ventana 9x9
+    \begin{scope}[visible on=<3->, shift={(5.0,-1.04)}]
+      \draw[flecha] (-0.85,1.04) -- (-0.15,1.04);
+      
+      \fill[unajnaranja!15] (3*\c,4*\c) rectangle (12*\c,13*\c);
+      \draw[gray!50, step=\c, line width=0.25pt] (0,0) grid (16*\c,16*\c);
+      \fill[unajnaranja] (7*\c,8*\c) rectangle (8*\c,9*\c);
+      \draw[unajnaranja, line width=1pt] (3*\c,4*\c) rectangle (12*\c,13*\c);
+      \node[font=\tiny, text=unajnaranja!90!black] at (7.5*\c,3.4*\c) {$k=9$};
+      \node[tit] at (1.04,2.39) {2. Mezcla espacial};
+      \node[font=\tiny] at (1.04,-0.16) {un filtro $9\times9$ por canal};
+      \node[dim] at (1.04,-0.56) {$256\times16\times16$};
+      \node[fml] at (1.04,-1.11) {$z'=z+W_{k\times k}\ast z$};
+    \end{scope}
+    % --- 3. mezcla de canales
+    \begin{scope}[visible on=<4->, shift={(8.15,-1.04)}]
+      \draw[flecha] (-0.95,1.04) -- (-0.25,1.04);
+      \foreach \sh in {0.32,0.16,0} {
+        \begin{scope}[shift={(\sh,\sh)}]
+          \fill[white] (0,0) rectangle (1.76,1.76);
+          \draw[gray!50, step=0.11, line width=0.25pt] (0,0) grid (1.76,1.76);
+          \fill[unajnaranja] (0.66,0.77) rectangle (0.77,0.88);
+        \end{scope}}
+      \draw[unajnaranja, line width=1.3pt] (0.715,0.825) -- (1.035,1.145);
+      \node[font=\tiny, rotate=90] at (2.35,1.0) {256 canales};
+      \node[tit] at (1.04,2.39) {3. Mezcla de canales};
+      \node[font=\tiny] at (1.04,-0.16) {en cada casilla, $1\times1$};
+      \node[dim] at (1.04,-0.56) {$256\times16\times16$};
+      \node[fml] at (1.04,-1.11) {$z_{\text{nuevo}}=W_{1\times1}\,z'$};
+    \end{scope}
+    \begin{scope}[visible on=<4->]
+      \draw[unajazul, dashed, rounded corners] (4.4,-2.75) rectangle (10.6,1.75);
+      \node[text=unajazul, font=\scriptsize\bfseries, fill=white, inner sep=1pt] at (7.3,-2.75) {bloque: se repite $d=8$ veces};
+    \end{scope}
+    % --- 4. decisión
+    \begin{scope}[visible on=<5->, shift={(11.65,-1.04)}]
+      \draw[flecha] (-0.9,1.04) -- (-0.2,1.04);
+      \fill[gray!45] (0,0.1) rectangle (0.18,1.95);
+      \node[font=\tiny, rotate=90] at (-0.2,1.02) {256};
+      \draw[-{Stealth[length=1.5mm]}, unajazul] (0.25,1.02) -- (0.55,1.02);
+      \fill[unajnaranja] (1.35,1.40) rectangle ++(1.1,0.36);
+      \fill[gray!45] (1.35,0.85) rectangle ++(0.314,0.36);
+      \fill[gray!45] (1.35,0.30) rectangle ++(0.157,0.36);
+      \node[anchor=east, font=\tiny] at (1.35,1.58) {gato};   \node[anchor=west, font=\tiny] at (2.45,1.58) {0,70};
+      \node[anchor=east, font=\tiny] at (1.35,1.03) {perro};  \node[anchor=west, font=\tiny] at (1.66,1.03) {0,20};
+      \node[anchor=east, font=\tiny] at (1.35,0.48) {otras 8};\node[anchor=west, font=\tiny] at (1.51,0.48) {0,10};
+      \node[tit] at (1.2,2.39) {4. Decisión};
+      \node[font=\tiny] at (1.2,-0.16) {promedio $\to$ 10 clases};
+      \node[dim] at (1.2,-0.56) {$256\to10$};
+      \node[fml] at (1.2,-1.11) {$\hat y=\mathrm{softmax}(W\bar z)$};
+    \end{scope}
+  \end{tikzpicture}
+
+  \vspace{4pt}
+  {\color{gray!60}\rule{\linewidth}{0.4pt}}\par\vspace{2pt}\begin{minipage}{\linewidth}
+  \footnotesize\raggedright
+  \begin{overprint}
+  \onslide<1>
+  \textbf{Entrada.} Una foto de $32\times32$ píxeles con 3 colores: una tabla de $3\times32\times32$ números \cl{6}. Cada
+  paso que sigue es una capa $Wx+b$: multiplica por \textbf{pesos que se aprenden} y suma un sesgo, como la neurona de
+  la Clase 3.
+  \onslide<2>
+  \textbf{1. Parches.} Corta la foto en $16\times16$ cuadraditos de $2\times2$ píxeles, sin superponerse (convolución con
+  paso igual al tamaño \cl{6}). Cada parche pasa por un $Wx+b$ y sale una lista de $h=256$ números: su ``descripción''.
+  \onslide<3>
+  \textbf{2. Mezcla espacial.} Cada casilla mira a sus vecinas en una ventana de $9\times9$ y combina lo que ve, canal
+  por canal. Así gana contexto (``esta oreja está junto a un ojo''). Se suma lo que entró ($+z$) para no perder
+  información. El tamaño no cambia.
+  \onslide<4>
+  \textbf{3. Mezcla de canales.} En cada casilla, combina sus 256 números entre sí: un $Wx+b$ por casilla, como una
+  capa del MLP \cl{3}. Los pasos 2 y 3 son un bloque que se repite 8 veces sin achicar la imagen (\emph{isotrópico}).
+  \onslide<5>
+  \textbf{4. Decisión.} Promedia las 256 casillas en un vector de 256 números; un último $Wx+b$ da un puntaje por clase y
+  \emph{softmax} lo convierte en probabilidades. Al entrenar, el descenso por gradiente \cl{4} ajusta todos los $W$ y $b$.
+  \end{overprint}
+  \end{minipage}
+  \fuente{\textit{Nota.} Cada capa además suma un sesgo $b$ y aplica GELU (una ReLU suave) y \emph{BatchNorm} (re-escala los números). Dimensiones de la réplica (ConvMixer-256/8, $p=2$, $k=9$). En ImageNet: $3\times224\times224\to h\times\frac{224}{p}\times\frac{224}{p}$. $\ast$: convolución. Probabilidades: ejemplo ilustrativo.}
+\end{frame}
+
+\begin{frame}{La atención compara todo con todo; el ConvMixer, sólo el vecindario}
+  \begin{columns}[T]
+    \begin{column}{.48\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=0.55]
+        \foreach \x in {0,...,3} \foreach \y in {0,...,3} {
+          \draw[gray!55, line width=0.4pt] (1.1,1.1) -- (\x*1.1,\y*0.55*2);}
+        \foreach \x in {0,...,3} \foreach \y in {0,...,3} {\fill[unajazul] (\x*1.1,\y*1.1) circle (2.6pt);}
+        
+        \fill[unajnaranja] (1.1,1.1) circle (4pt);
+      \end{tikzpicture}\\[4pt]
+      \begin{block}{Atención (ViT): todos contra todos}
+        \footnotesize
+        Cada parche se compara con \textbf{todos} los demás. Con $n$ parches son $n\times n$ comparaciones:
+        costo $O(n^2)$, que crece al cuadrado.\\[2pt]
+        Píxel por píxel ($224\times224$): $50\,176^2\approx 2\,500$ millones. Con 196 parches: $38\,416$.
+        \textbf{Por eso el ViT necesita parches.}
+      \end{block}
+    \end{column}
+    \begin{column}{.48\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=0.55]
+        
+        \foreach \x in {0,...,3} \foreach \y in {0,...,3} {\fill[unajazul] (\x*1.1,\y*1.1) circle (2.6pt);}
+        \foreach \x/\y in {0/0,0/1,0/2,1/0,1/2,2/0,2/1,2/2} {\draw[gray!70, line width=0.5pt] (1.1,1.1) -- (\x*1.1,\y*1.1);}
+        \fill[unajnaranja] (1.1,1.1) circle (4pt);
+        \draw[unajnaranja, line width=1pt, rounded corners=2pt] (-0.25,-0.25) rectangle (2.45,2.45);
+      \end{tikzpicture}\\[4pt]
+      \begin{block}{ConvMixer: sólo la ventana $k\times k$}
+        \footnotesize
+        Cada casilla mira sólo sus $k\times k$ vecinas. Con $n$ casillas: costo $O(n\cdot k^2)$, que crece
+        \textbf{en línea recta} con la imagen.\\[2pt]
+        Con 196 parches y $k=9$: $196\times81=15\,876$. Al apilar bloques, termina viendo toda la imagen.
+      \end{block}
+    \end{column}
+  \end{columns}
+  \clave{En los dos casos cada capa es un $Wx+b$ con pesos que se aprenden; cambia \emph{a quién} mira cada parte.
+  El artículo pregunta qué explica el éxito del ViT: ¿la atención o los parches?}
+\end{frame}
+
+\begin{frame}{Por qué núcleos grandes: cada bloque amplía lo que ve la red}
   \begin{columns}[T]
     \begin{column}{.55\textwidth}
-      \footnotesize
-      $z_0=\mathrm{BN}(\sigma\{\mathrm{Conv}_{c\to h}(X,\ \text{stride}{=}p,\ \text{kernel}{=}p)\})$\\[2pt]
-      $z'_l=\mathrm{BN}(\sigma\{\mathrm{ConvDepthwise}(z_{l-1})\})+z_{l-1}$\\[2pt]
-      $z_{l+1}=\mathrm{BN}(\sigma\{\mathrm{ConvPointwise}(z'_l)\})$
+      \centering
+      \includegraphics[width=\linewidth,height=0.47\textheight,keepaspectratio]{f_campo_receptivo.pdf}
+      \lectura{en el eje horizontal, cuántos bloques se apilaron; en el vertical, cuántos píxeles de la imagen
+      influyen en una posición, $r_\ell=p[1+\ell(k-1)]$. La línea roja es el ancho de la imagen.}{con $k=9$ el modelo
+      ve la imagen entera desde el segundo bloque; con $k=3$ necesita ocho. Es la forma convolucional de imitar a la
+      atención.}
     \end{column}
     \begin{column}{.42\textwidth}
       \footnotesize
-      \textbf{ConvMixer-$h$/$d$}: ancho $h$, profundidad $d$, parche $p$, núcleo $k$.\\
-      $\#\theta=h[d(k^2+h+6)+c\,p^2+n+3]+n$ (ec.~4)\\
-      Núcleos \textbf{grandes} ($k=7$--$9$) para mezclar posiciones lejanas, como la atención.
+      \textbf{Los parches} son una convolución con paso igual al núcleo: cada parche de $p\times p$ píxeles se
+      proyecta a un vector de $h$ números. Es la ``tokenización'' del ViT, pero aprendida como un filtro \cl{6}.\\[5pt]
+      \textbf{La convolución separable} (depthwise + pointwise) cuesta $\frac1h+\frac1{k^2}$ de una convolución
+      común: con $h=256$ y $k=9$, menos del 2\,\%. Por eso puede usar núcleos grandes.\\[5pt]
+      \textbf{GELU, BatchNorm y residual}: piezas que evitan el desvanecimiento del gradiente en la
+      retropropagación \cl{3--4} y permiten apilar de 8 a 32 bloques.
     \end{column}
   \end{columns}
-  \fuente{\textit{Nota.} Elaboración propia a partir de Trockman y Kolter (2023, Fig.~2 y ecs.~1--4). Aprendizaje supervisado; entropía cruzada; AdamW.}
+  \fuente{\textit{Nota.} Campo receptivo teórico con $p=2$ e imagen de $32\times32$. Elaboración propia.}
 \end{frame}
 
 \begin{frame}{Del perceptrón al ConvMixer: el recorrido del curso}
   \centering
   \begin{tikzpicture}[every node/.style={font=\scriptsize,align=center},
-      paso/.style={draw=unajazul, fill=unajgris, rounded corners=3pt, text width=2.9cm, minimum height=2.0cm},
+      paso/.style={draw=unajazul, fill=unajgris, rounded corners=3pt, text width=2.7cm, minimum height=2.0cm},
       flecha/.style={-{Stealth[length=2mm]}, very thick, unajnaranja}]
-    \node[paso] (p) {\textbf{\color{unajazul}Perceptrón}\\[2pt]suma ponderada + umbral\\[2pt]\textit{sólo fronteras lineales: no resuelve XOR}};
-    \node[paso, right=6mm of p] (m) {\textbf{\color{unajazul}MLP}\\[2pt]capas ocultas + ReLU\\retropropagación\\[2pt]\textit{resuelve XOR; con imágenes, sobreajusta}};
-    \node[paso, right=6mm of m] (c) {\textbf{\color{unajazul}CNN}\\[2pt]filtros locales con\\pesos compartidos\\[2pt]\textit{sesgo inductivo para imágenes}};
+    \node[paso] (p) {\textbf{\color{unajazul}Perceptrón} \cl{3}\\[2pt]suma ponderada + umbral\\[2pt]\textit{sólo fronteras lineales: no resuelve XOR}};
+    \node[paso, right=6mm of p] (m) {\textbf{\color{unajazul}MLP} \cl{3--4}\\[2pt]capas ocultas + ReLU\\retropropagación\\[2pt]\textit{resuelve XOR; con imágenes, sobreajusta}};
+    \node[paso, right=6mm of m] (c) {\textbf{\color{unajazul}CNN} \cl{6}\\[2pt]filtros locales con\\pesos compartidos\\[2pt]\textit{sesgo inductivo para imágenes}};
     \node[paso, right=6mm of c, fill=unajazul, text=white] (x) {\textbf{ConvMixer}\\[2pt]CNN + entrada en\\\textbf{parches} + diseño\\isotrópico};
     \draw[flecha] (p) -- (m); \draw[flecha] (m) -- (c); \draw[flecha] (c) -- (x);
   \end{tikzpicture}
@@ -277,10 +486,10 @@
     \begin{column}{.48\textwidth}
       \begin{block}{Lo que es del curso}
         \footnotesize
-        \clase{GELU $\approx$ ReLU suave}: no se satura, evita el desvanecimiento del gradiente.\\
-        \clase{Residual + BatchNorm}: el gradiente llega a las primeras capas.\\
-        \clase{Softmax + entropía cruzada}: salida multiclase, como en MNIST.\\
-        \clase{Depthwise + pointwise} = convolución separable.
+        GELU $\approx$ ReLU suave: no se satura \cl{3}.\\
+        Descenso por gradiente, tasa de aprendizaje, lotes y épocas \cl{4}.\\
+        Softmax + entropía cruzada, como en MNIST \cl{3, 6}.\\
+        Convolución, filtros, \emph{stride}, \emph{padding}, \emph{pooling} \cl{6}.
       \end{block}
     \end{column}
     \begin{column}{.48\textwidth}
@@ -292,29 +501,60 @@
       \end{exampleblock}
     \end{column}
   \end{columns}
+  \fuente{\textit{Nota.} En la Clase 6, la CNN pasó de 97\,\% (red densa) a 99,2\,\% en MNIST: el mismo salto que aquí da la convolución sobre el MLP.}
+\end{frame}
+
+\begin{frame}{Ventajas y limitaciones del enfoque}
+  \begin{columns}[T]
+    \begin{column}{.48\textwidth}
+      \begin{block}{Ventajas}
+        \small
+        \begin{itemize}
+          \item \textbf{Simple}: seis líneas de PyTorch, sin atención ni capas especiales.
+          \item \textbf{Pocos parámetros}: iguala a una ResNet-152 con un tercio de sus parámetros.
+          \item \textbf{Sesgo inductivo de la convolución}: localidad y pesos compartidos, útil con pocos datos.
+          \item \textbf{Resolución interna constante}: conserva el detalle, atractivo para segmentar.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{.48\textwidth}
+      \begin{alertblock}{Limitaciones}
+        \small
+        \begin{itemize}
+          \item \textbf{Lento}: entre 4 y 10 veces menos imágenes por segundo que modelos de exactitud similar.
+          \item \textbf{Memoria}: la resolución interna alta llena la GPU.
+          \item \textbf{Depende de la receta}: aumentación intensa y muchas épocas.
+          \item \textbf{Poco interpretable}, como toda red profunda \cl{5}.
+        \end{itemize}
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+  \fuente{\textit{Nota.} Trockman y Kolter (2023, Secciones 3 y 5) y mi réplica.}
 \end{frame}
 
 % =================================================================
-\seccion{Metodología}{Cómo lo evaluaron los autores}
+\seccion{Metodología}{Datos, preprocesamiento, partición, hiperparámetros y métricas de los autores}
 \begin{frame}{Metodología: mucha aumentación, ninguna búsqueda de hiperparámetros}
   \begin{columns}[T]
     \begin{column}{.48\textwidth}
       \small
       \textbf{Datos}: ImageNet-1k (1,28\,M imágenes, 1\,000 clases) y CIFAR-10 (50\,k + 10\,k, $32\times32$, 10
       clases balanceadas). Sin pre-entrenamiento.\\[4pt]
-      \textbf{Preprocesamiento}: normalización por canal; aumentación intensa con \texttt{timm} (RandAugment, mixup,
-      CutMix, \emph{random erasing}, escalado).\\[4pt]
-      \textbf{Características}: no se seleccionan; la capa de parches \emph{aprende} los filtros.
+      \textbf{Preprocesamiento} \cl{2}: normalización por canal; aumentación intensa con \texttt{timm} (RandAugment,
+      mixup, CutMix, \emph{random erasing}, escalado).\\[4pt]
+      \textbf{Selección de características}: no hay; la capa de parches \emph{aprende} los filtros \cl{6}.\\[4pt]
+      \textbf{Partición}: la oficial de cada conjunto de datos.
     \end{column}
     \begin{column}{.48\textwidth}
       \small
-      \textbf{Entrenamiento}: AdamW, tasa de aprendizaje triangular, recorte del gradiente; 90--300 épocas en
+      \textbf{Entrenamiento}: AdamW, tasa de aprendizaje triangular, recorte del gradiente \cl{4}; 90--300 épocas en
       ImageNet (unos 9 días en 10 GPU), 200 en CIFAR-10.\\[4pt]
-      \textbf{Hiperparámetros}: ``\emph{absolutamente ninguna}'' búsqueda en ImageNet; en CIFAR-10, barrido manual.\\[4pt]
+      \textbf{Hiperparámetros}: ``\emph{absolutamente ninguna}'' búsqueda en ImageNet; en CIFAR-10, barrido manual,
+      sin \emph{grid search} ni validación cruzada \cl{5}.\\[4pt]
       \textbf{Métricas}: exactitud top-1, parámetros, imágenes/s.
       \vspace{4pt}
-      \begin{alertblock}{Ojo: entrenamiento / validación / test}
-        \footnotesize \clase{} En CIFAR-10 no informan validación: los hiperparámetros se eligieron mirando el
+      \begin{alertblock}{Ojo: entrenamiento / validación / test \cl{5}}
+        \footnotesize En CIFAR-10 no informan validación: los hiperparámetros se eligieron mirando el
         test, lo que sesga el resultado hacia arriba.
       \end{alertblock}
     \end{column}
@@ -322,7 +562,7 @@
 \end{frame}
 
 % =================================================================
-\seccion{Resultados y discusión del artículo}{Qué encontraron y qué no alcanza a demostrar}
+\seccion{Resultados}{¿Qué obtienen los autores y cómo se comparan con los modelos previos?}
 \begin{frame}{ImageNet: le gana a modelos de su tamaño, pero es lento}
   \centering\small
   \begin{tabular}{lrrrrr}
@@ -338,17 +578,10 @@
     Mixer-B/16 & 16 & 59 & 816 & 300 & 76,44\\
     \bottomrule
   \end{tabular}
-  \vspace{8pt}
-  \begin{columns}[T]
-    \begin{column}{.48\textwidth}\footnotesize
-      {\color{unajazul}\textbf{+}} Supera a ResNet, ViT, Mixer y ResMLP de tamaño similar y queda cerca de DeiT. El
-      768/32 iguala a la ResNet-152 con un tercio de sus parámetros.
-    \end{column}
-    \begin{column}{.48\textwidth}\footnotesize
-      {\color{unajrojo}\textbf{--}} Entre 4 y 10 veces más lento. Sólo la ResNet se entrenó con la misma receta; el
-      resto de los números se copia de otros artículos.
-    \end{column}
-  \end{columns}
+  \lectura{cada fila es un modelo; las sombreadas son las del artículo. Conviene comparar la última columna
+  (exactitud) con la de imágenes por segundo, en rojo donde es baja.}{el ConvMixer supera a ResNet, ViT, Mixer y
+  ResMLP de tamaño similar y queda cerca de DeiT, pero es entre 4 y 10 veces más lento. Sólo la ResNet se entrenó con
+  la misma receta: el resto de los números se copia de otros artículos.}
   \fuente{\textit{Nota.} Adaptado de Trockman y Kolter (2023, Tablas 1 y 2). Img/s en GPU RTX8000, lote 64, fp16.}
 \end{frame}
 
@@ -380,6 +613,8 @@
   \fuente{\textit{Nota.} Datos de Trockman y Kolter (2023, Tablas 3 y 4).}
 \end{frame}
 
+% =================================================================
+\seccion{Discusión y conclusiones}{¿Qué concluyen los autores, qué limitaciones tiene el trabajo y qué proponen a futuro?}
 \begin{frame}{La idea es fuerte, pero la evidencia es parcial}
   \begin{columns}[T]
     \begin{column}{.47\textwidth}
@@ -390,7 +625,7 @@
           de una vez y agrandan el campo receptivo.
           \item \emph{Tokenizar} la entrada es otra idea que la visión tomó del lenguaje.
         \end{itemize}
-        \textbf{Futuro}: optimizar la conv \emph{depthwise}, segmentación, pre-entrenamiento masivo.
+        \textbf{Líneas futuras}: optimizar la convolución \emph{depthwise}, segmentación, pre-entrenamiento masivo.
       \end{block}
     \end{column}
     \begin{column}{.49\textwidth}
@@ -400,7 +635,7 @@
           \item Sin diseño factorial que aísle el efecto de los parches.
           \item Recetas distintas entre los modelos comparados.
           \item Una sola corrida por modelo, sin barras de error.
-          \item Hiperparámetros de CIFAR-10 elegidos mirando el test.
+          \item Hiperparámetros de CIFAR-10 elegidos mirando el test \cl{5}.
           \item Mucho cómputo (unos 90 días-GPU) y poca velocidad.
         \end{enumerate}
       \end{alertblock}
@@ -409,28 +644,42 @@
 \end{frame}
 
 % =================================================================
-\seccion{Réplica}{La misma metodología a dos escalas de cómputo}
+\seccion{Réplica}{Preprocesamiento, entrenamiento, evaluación y análisis, a dos escalas de cómputo}
 \input{diapositivas_replica.tex}
 
 % =================================================================
-\seccion{Reflexión y conclusiones}{Por qué este artículo, qué implica, qué aprendí}
-\begin{frame}{Reflexión crítica}
+\seccion{Reflexión crítica}{Por qué este artículo, dónde más sirve, qué hizo falta saber y qué implica}
+\begin{frame}{Por qué lo elegí, dónde más sirve y qué necesité saber}
   \begin{columns}[T]
     \begin{column}{.48\textwidth}
       \small
-      \textbf{¿Por qué este artículo?} Es bibliografía que trabajé en el ITBA; tiene una pregunta clara y es
-      replicable con hardware modesto; y se conecta con mi tesis (IA para evaluar la inestabilidad espinal), donde
-      elegir entre CNN y transformers con pocos datos es una decisión real.\\[4pt]
-      \textbf{Otros dominios}: segmentación médica (la resolución interna alta conserva el detalle anatómico),
-      microscopía, teledetección, señales 1D (ECG) y espectrogramas.\\[4pt]
-      \textbf{Conocimientos previos}: retropropagación y optimización, convolución, validación; además
-      \emph{depthwise}, BatchNorm, residuales, AdamW, aumentación, atención y ViT.
+      \textbf{¿Por qué este artículo?} Tiene una pregunta clara, compara varios enfoques y es replicable con hardware
+      modesto. Y se conecta con mi tesis (IA para evaluar la inestabilidad espinal), donde elegir entre CNN y
+      transformers con pocos datos es una decisión real.\\[5pt]
+      \textbf{Otros dominios}: segmentación médica (la resolución interna alta conserva el detalle anatómico; con
+      $p=8$ y $k=9$, ocho bloques ven 520 píxeles de un corte de $512\times512$), microscopía, teledetección, señales
+      1D (ECG) y espectrogramas.
     \end{column}
     \begin{column}{.48\textwidth}
+      \begin{block}{Conocimientos previos}
+        \footnotesize
+        \textbf{Del curso}: aprendizaje supervisado y no supervisado \cl{1}; preprocesamiento y normalización
+        \cl{2}; perceptrón, MLP y activaciones \cl{3}; descenso por gradiente y tasa de aprendizaje \cl{4};
+        sobreajuste, validación y métricas \cl{5}; convolución \cl{6}.\\[3pt]
+        \textbf{Fuera del curso}: convolución \emph{depthwise}, BatchNorm, residuales, AdamW, mixup y CutMix,
+        atención y ViT.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Ética, y ventajas y limitaciones frente a otros algoritmos}
+  \begin{columns}[T]
+    \begin{column}{.50\textwidth}
       \begin{alertblock}{Implicancias éticas}
         \footnotesize
         \begin{itemize}
-          \item \textbf{Cómputo}: unos 90 días-GPU por un punto de ImageNet. Yo necesité una GPU prestada para
+          \item \textbf{Cómputo}: unos 90 días-GPU por un punto en ImageNet. Yo necesité una GPU prestada para
           verificar CIFAR-10: la investigación se concentra en quien tiene hardware.
           \item \textbf{Reproducibilidad}: el código abierto ayuda; una sola corrida y ajustar sobre el test, no.
           \item \textbf{Sesgos}: ImageNet no representa a todas las poblaciones; en medicina hace falta validación
@@ -439,6 +688,21 @@
         \end{itemize}
       \end{alertblock}
     \end{column}
+    \begin{column}{.46\textwidth}
+      \centering\scriptsize
+      \renewcommand{\arraystretch}{1.2}
+      \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{1.9cm}X}
+        \toprule
+        Frente a \cl{5} & Ventaja / limitación del ConvMixer\\
+        \midrule
+        Lineales, SVM, KNN & Aprende los rasgos de la imagen / necesita GPU y muchos datos\\
+        Árboles y \emph{boosting} & Ve la geometría de la imagen / menos interpretable\\
+        MLP & Comparte pesos: 16 veces menos parámetros / más lento\\
+        ResNet & Igual exactitud a escala chica / 3,7 veces más lento\\
+        Transformers & Sin atención, más simple / sin probar con pre-entrenamiento masivo\\
+        \bottomrule
+      \end{tabularx}
+    \end{column}
   \end{columns}
 \end{frame}
 
@@ -446,26 +710,29 @@
 
 \begin{frame}{Reproducibilidad y referencias}
   \begin{columns}[T]
-    \begin{column}{.5\textwidth}\footnotesize
-      \textbf{Repositorio}: \texttt{github.com/marcoskantor/UNAJ-TF-ConvMixer}\\[2pt]
-      \texttt{src/} (modelos, entrenamiento, experimentos, figuras), \texttt{config.json} (semillas e
-      hiperparámetros), \texttt{results/} (JSON, registros y pesos), \texttt{notebooks/replica\_convmixer.ipynb}; la corrida de
-      200 épocas, en el notebook de Kaggle.\\[4pt]
-      Todo número de estas diapositivas se genera desde \texttt{results/*.json}.
+    \begin{column}{.44\textwidth}\footnotesize
+      \textbf{Repositorio}: \texttt{github.com/marcoskantor/ UNAJ-TF-ConvMixer}\\[3pt]
+      \texttt{notebooks/replica\_convmixer.ipynb}: corre en Google Colab en un minuto (rehace tablas y figuras desde
+      las corridas guardadas) o reentrena todo.\\[3pt]
+      \texttt{src/} (modelos, entrenamiento, experimentos), \texttt{config.json} (semillas e hiperparámetros),
+      \texttt{results/} (JSON, registros y pesos).\\[3pt]
+      Todo número de estas diapositivas sale de \texttt{results/*.json}. El informe escrito y el paper desarrollan las
+      derivaciones.
     \end{column}
-    \begin{column}{.46\textwidth}\fontsize{5}{6}\selectfont
+    \begin{column}{.52\textwidth}\fontsize{5}{6}\selectfont
       \textbf{Referencias (APA 7)}\par\vspace{2pt}
       \hangindent=1em Dosovitskiy, A. et al.\ (2021). An image is worth 16x16 words: Transformers for image recognition at scale. \emph{ICLR}. https://doi.org/10.48550/arXiv.2010.11929\par
       \hangindent=1em Freund, Y. y Schapire, R. E. (1999). Large margin classification using the perceptron algorithm. \emph{Machine Learning, 37}(3), 277--296.\par
       \hangindent=1em He, K., Zhang, X., Ren, S. y Sun, J. (2016). Deep residual learning for image recognition. \emph{CVPR}, 770--778. https://doi.org/10.1109/CVPR.2016.90\par
       \hangindent=1em Huang, G.-B., Zhu, Q.-Y. y Siew, C.-K. (2006). Extreme learning machine: Theory and applications. \emph{Neurocomputing, 70}(1--3), 489--501. https://doi.org/10.1016/j.neucom.2005.12.126\par
       \hangindent=1em Kasun, L. L. C., Zhou, H., Huang, G.-B. y Vong, C. M. (2013). Representational learning with ELMs for big data. \emph{IEEE Intelligent Systems, 28}(6), 31--34.\par
+      \hangindent=1em Knaflic, C. N. (2015). \emph{Storytelling with data: A data visualization guide for business professionals}. Wiley.\par
       \hangindent=1em Krizhevsky, A. (2009). \emph{Learning multiple layers of features from tiny images} [Informe técnico]. University of Toronto. https://www.cs.toronto.edu/\textasciitilde kriz/cifar-10.html\par
       \hangindent=1em Liu, Z. et al.\ (2021). Swin Transformer. \emph{ICCV}, 10012--10022. https://doi.org/10.48550/arXiv.2103.14030\par
-      \hangindent=1em Sandler, M., Baccash, J., Zhmoginov, A. y Howard, A. (2019). Non-discriminative data or weak model? \emph{ICCV Workshops}.\par
       \hangindent=1em Tolstikhin, I. et al.\ (2021). MLP-Mixer: An all-MLP architecture for vision. \emph{NeurIPS, 34}, 24261--24272.\par
       \hangindent=1em Touvron, H. et al.\ (2021). Training data-efficient image transformers \& distillation through attention. \emph{ICML}, 10347--10357.\par
       \hangindent=1em Trockman, A. y Kolter, J. Z. (2023). Patches are all you need? \emph{Transactions on Machine Learning Research}. https://doi.org/10.48550/arXiv.2201.09792\par
+      \hangindent=1em Wilson, E. B. (1927). Probable inference, the law of succession, and statistical inference. \emph{Journal of the American Statistical Association, 22}(158), 209--212. https://doi.org/10.1080/01621459.1927.10502953\par
     \end{column}
   \end{columns}
 \end{frame}

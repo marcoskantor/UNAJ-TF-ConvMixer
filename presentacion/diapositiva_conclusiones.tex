@@ -1,4 +1,4 @@
-\begin{frame}{Conclusiones}
+\begin{frame}{Conclusiones: la idea se sostiene, y la réplica lo confirma con una GPU gratuita}
   \begin{columns}[T]
     \begin{column}{.48\textwidth}
       \begin{block}{Sobre el artículo}
@@ -26,4 +26,30 @@
   \end{columns}
   \clave{Replicar no es copiar un número: es seguir el procedimiento, medir lo mismo y poder explicar cada
   diferencia. Aquí cada brecha tiene una causa concreta: épocas, tamaño, aumentación o la semilla.}
+\end{frame}
+
+\begin{frame}{Líneas futuras y preguntas para el debate}
+  \begin{columns}[T]
+    \begin{column}{.48\textwidth}
+      \begin{block}{Qué haría con más tiempo}
+        \footnotesize
+        \begin{itemize}
+          \item Varias semillas por configuración, para poder afirmar diferencias.
+          \item Un diseño factorial: misma receta para ConvMixer, ResNet y ViT.
+          \item Un \emph{baseline} de \emph{gradient boosting} sobre rasgos, como pide la comparación con otras familias \cl{5}.
+          \item Probarlo en otro dominio: imágenes médicas o satelitales.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{.48\textwidth}
+      \begin{block}{Para discutir}
+        \footnotesize
+        \begin{itemize}
+          \item ¿Cuánto de ``el mejor modelo'' es ``el que más cómputo recibió''?
+          \item ¿Alcanza una sola corrida para decir que un modelo supera a otro?
+          \item ¿Conviene un modelo más exacto si es \ratioTput{} veces más lento?
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
 \end{frame}
